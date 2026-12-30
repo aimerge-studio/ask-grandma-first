@@ -13,8 +13,9 @@ Read `${CLAUDE_PLUGIN_ROOT}/docs/rules.md` first if you have not done so in this
 2. Begin with something easy and warm (the house they grew up in), then parents, grandparents, brothers and sisters, weddings, work, moves and wars, graves, papers and photos. The one answer that would help most stands second, in case they get tired.
 3. One thing per question. Open, and without your guess in it: "What was your father's mother called?", never "Was she called Anna?".
 4. Ask for the surname before marriage, the village and its parish or the next town, and who else might know.
-5. Leave out what they have answered before.
-6. Show the questions to the person, take out what could hurt, then run `sheet` and open it. It is in large print.
+5. For a family in Central Asia take the questions in `${CLAUDE_PLUGIN_ROOT}/guides/central-asia.md`, "First ask", into account.
+6. Leave out what they have answered before.
+7. Show the questions to the person, take out what could hurt, then run `sheet` and open it. It is in large print.
 
 Tell the person how to record, in three sentences. The simplest way: a quiet room, the phone on loudspeaker, a second phone or the computer recording next to it. Some phones can record a call themselves; iPhones can't do it in the European Union. They ask for permission first, and the "yes" should be on the recording. In a visit, one phone on the table is enough.
 

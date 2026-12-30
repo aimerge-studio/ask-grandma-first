@@ -12,7 +12,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/docs/rules.md` first if you have not done so in this
 1. Take one person: the one `family.py next` names. Work from the known to the unknown, never from a famous namesake down to the family.
 2. Say what you are looking for: the record of the **child** that names the parents. A birth names both; a wedding or death often does.
 3. For somebody who is alive or died recently, don't search online. The birth certificate at home, or the registry office, is the way.
-4. Read the guide for the country where the village lies **today**: `${CLAUDE_PLUGIN_ROOT}/guides/lithuania.md`, `poland.md`, `belarus.md`. For any other country read `other-countries.md` and say that you have no tested guide for it.
+4. Read the guide for the country where the village lies **today**: `${CLAUDE_PLUGIN_ROOT}/guides/lithuania.md`, `poland.md`, `belarus.md`, `central-asia.md` (Kazakhstan, Kyrgyzstan, Uzbekistan, Tajikistan, Turkmenistan). If the family came there from somewhere else, the older records lie in the place they left. For any other country read `other-countries.md` and say that you have no tested guide for it.
 5. Find the parish and the state at that time. They decide the archive, the language and the alphabet. Many villages share a name: settle which one it is before you search, by the next town or the parish.
 6. Write down the spellings of the surname in every language the books may use, with the endings for women.
 

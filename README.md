@@ -2,6 +2,8 @@
 
 **A family history kit for people who have hardly used AI.** It leads you one step at a time: from what you know, to a call with your grandmother, to old records and archives, and to one clear page with your whole family on it.
 
+[По-русски](README.ru.md)
+
 ![A fan with Mia in the middle and her ancestors in rings around her. Paler fields are not proven yet, question marks are still to be found.](example/family-page.png)
 
 *The family in this picture is invented.*
@@ -49,6 +51,7 @@ If it says that it does not know `--marketplace`, run `claude update` first.
 | | |
 |---|---|
 | [Lithuania](guides/lithuania.md), [Poland](guides/poland.md), [Belarus](guides/belarus.md) | where the records are, what is online, the rules, how to write and visit |
+| [Kazakhstan and Central Asia](guides/central-asia.md) | Kazakh lines of forefathers, settlers and deported families, archives, free name databases |
 | [everywhere else](guides/other-countries.md) | six questions that lead you to the right archive |
 
 Do you know another country well? A guide is one page of text. Please send one, with a link and a date for every rule.

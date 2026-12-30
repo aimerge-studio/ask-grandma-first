@@ -23,6 +23,8 @@ Ask these five questions **one at a time**. Take whatever comes. Ask back at mos
 4. Which older relatives can you still talk to?
 5. What is at home: birth or wedding papers, old photos, letters, a family tree that somebody made?
 
+Does the family live in Kazakhstan or another country of Central Asia? Then read "First ask" in `${CLAUDE_PLUGIN_ROOT}/guides/central-asia.md` before question 3: a line of forefathers, or the place the family came from, belongs in that question.
+
 If a birth, wedding or death certificate lies at home, it is worth more than anything online: ask right away what it says about the parents, or for a photo of it. That gives the first steps with `record`.
 
 Then ask one yes or no question: may the living people they named stand on their own page? It stays on their computer, and there is a second version for sharing without anybody who is alive.
