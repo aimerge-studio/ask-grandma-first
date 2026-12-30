@@ -10,7 +10,7 @@
 
 ## Start
 
-You need a computer (Mac, Windows or Linux) and [Claude Code](https://code.claude.com/docs/en/quickstart) with a paid plan. Never used a terminal? [This guide](https://code.claude.com/docs/en/terminal-guide) shows how to open one and paste a line.
+You need a computer (Mac, Windows or Linux) and [Claude Code](https://code.claude.com/docs/en/quickstart) with a paid plan, from $20 a month ([prices](https://claude.com/pricing), checked 30 December 2026). Never used a terminal? [This guide](https://code.claude.com/docs/en/terminal-guide) shows how to open one and paste a line.
 
 **1. Install.** Open a terminal and paste this line:
 
