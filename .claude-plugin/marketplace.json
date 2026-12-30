@@ -1,0 +1,12 @@
+{
+  "name": "ask-grandma-first",
+  "description": "A family history kit for people who have hardly used AI.",
+  "owner": { "name": "aimerge-studio", "url": "https://github.com/aimerge-studio" },
+  "plugins": [
+    {
+      "name": "ask-grandma-first",
+      "source": "./",
+      "description": "Research your family step by step: call a grandparent, check what was said, find records, go to an archive, and end with one clear family page."
+    }
+  ]
+}

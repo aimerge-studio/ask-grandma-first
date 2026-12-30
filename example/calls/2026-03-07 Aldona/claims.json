@@ -1,0 +1,21 @@
+[
+ {"n": 1, "at": "00:10", "says": "It was the fairy house in Maglupus, right by the river.", "means": "Aldona grew up in the ferry house in Miglupis, by the river", "answer": "right", "fixed": "It was the ferry house in Miglupis, right by the river."},
+ {"n": 2, "at": "00:14", "says": "My father was the ferryman. He took people across in his boat.", "means": "Aldona's father was the ferryman", "answer": "right"},
+ {"n": 3, "at": "00:20", "says": "Bronias. Bronias Salna.", "means": "Aldona's father was Bronius Salna", "answer": "right", "fixed": "Bronius. Bronius Salna."},
+ {"n": 4, "at": "00:22", "says": "He was born in 1907, I think in the same village.", "means": "Bronius was born in 1907, probably in Miglupis; she is not certain of the village", "answer": "right"},
+ {"n": 5, "at": "00:28", "says": "Before the wedding she was Domicile Geroul.", "means": "Aldona's mother was Domicele, born Girule", "answer": "right", "fixed": "Before the wedding she was Domicele Girule."},
+ {"n": 6, "at": "00:31", "says": "She was born in 1912.", "means": "Domicele was born in 1912", "answer": "right"},
+ {"n": 7, "at": "00:33", "says": "She could mend any clock. She learned it from her mother.", "means": "Domicele could mend clocks and had learned it from her mother", "answer": "right"},
+ {"n": 8, "at": "00:39", "says": "On my father's side, Ignace and Tekel.", "means": "The parents of Bronius were Ignas and Tekle", "answer": "right", "fixed": "On my father's side, Ignas and Tekle."},
+ {"n": 9, "at": "00:39", "says": "On my father's side, Ignace", "means": "The father of Bronius was Ignas, so Ignas Salna", "answer": "right", "fixed": "On my father's side, Ignas"},
+ {"n": 10, "at": "00:42", "says": "Before the wedding she was Tekel Rimk.", "means": "The mother of Bronius was Tekle, born Rimke", "answer": "right", "fixed": "Before the wedding she was Tekle Rimke."},
+ {"n": 11, "at": "00:44", "says": "They lived with us.", "means": "Ignas and Tekle lived in the ferry house too", "answer": "right"},
+ {"n": 12, "at": "00:47", "says": "My grandfather was Moteges Geroulis.", "means": "The father of Domicele was Motiejus Girulis", "answer": "right", "fixed": "My grandfather was Motiejus Girulis."},
+ {"n": 13, "at": "00:50", "says": "My grandmother mended clocks. Everybody called her the clockmaker.", "means": "The mother of Domicele was called the Clockmaker. She never heard her real name", "answer": "right"},
+ {"n": 14, "at": "00:59", "says": "In 1950 we moved to the town. Or was it 51?", "means": "The family moved to the town in 1950 or 1951", "answer": "right"},
+ {"n": 15, "at": "00:59", "says": "In 1950 we moved to the town.", "means": "The move was in 1950", "answer": "not sure"},
+ {"n": 16, "at": "01:02", "says": "My mother took the goat on the bus. The driver wanted a ticket for the goat. So my mother bought a child's ticket.", "means": "Domicele took the goat on the bus with a child's ticket", "answer": "right"},
+ {"n": 17, "at": "01:11", "says": "In 1979, in the spring.", "means": "Bronius died in the spring of 1979", "answer": "right"},
+ {"n": 18, "at": "01:14", "says": "My brother took his bicycle. It is still in his shed.", "means": "Aldona's brother has the bicycle of Bronius", "answer": "right"},
+ {"n": 19, "at": "01:24", "says": "She lived in the town for six more years. Every child in our street knew her.", "means": "The goat lived in the town for six more years, and every child in the street knew her", "answer": "right"}
+]

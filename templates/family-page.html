@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="__LANG__"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{--bg:#f8f5ee;--card:#fffdf9;--ink:#22201c;--soft:#665f55;--line:#ddd6c8;--a:#d5e3f1;--b:#f2e2b8;--c:#d6e8d4;--d:#efdaea}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3.serif,.nm{font-family:Charter,"Iowan Old Style",Georgia,serif;font-weight:500}
+header{display:flex;gap:8px 32px;align-items:baseline;flex-wrap:wrap;padding:14px 24px 0;border-bottom:1px solid var(--line)}
+h1{font-size:22px;margin:0 0 12px}nav{display:flex;gap:24px}
+nav a{color:var(--soft);text-decoration:none;padding:0 0 12px;white-space:nowrap}nav a[aria-current]{color:var(--ink);box-shadow:0 1px var(--ink)}
+.note{margin-left:auto;color:var(--soft);font-size:13px}
+main{padding:20px 24px 48px}h2{font-size:24px;margin:0 0 8px;line-height:1.25}h3{font-size:14px;font-weight:500;color:var(--soft);margin:20px 0 4px}h3.serif{font-size:20px;color:var(--ink);margin:0 0 6px}
+p{margin:0 0 12px;overflow-wrap:anywhere}a{color:inherit}.soft{color:var(--soft);font-size:14px}[hidden]{display:none!important}
+#tree{display:grid;grid-template-columns:270px minmax(0,1fr);gap:24px}#fan{display:block;width:100%;max-height:calc(100vh - 96px)}
+.seg path,.seg circle{stroke:var(--bg);stroke-width:3}a.seg{cursor:pointer}a.seg:hover path{filter:brightness(.96)}
+.seg.sel path{stroke:var(--ink);stroke-width:1.5}.pale path{fill-opacity:.45}.none path{fill:none;stroke:#a99f8c;stroke-width:1.2;stroke-dasharray:4 4}
+.seg:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid #2f5f96;outline-offset:2px}
+.nm{font-size:15px;text-anchor:middle;fill:var(--ink)}.yr{font-size:12.5px;text-anchor:middle;fill:var(--soft)}
+#card{position:relative}#card h2{padding-right:32px;margin-bottom:4px}#card button{position:absolute;right:0;top:-6px;border:0;background:none;font-size:24px;line-height:1.4;width:36px;cursor:pointer;color:var(--soft)}
+#card img,.item img{display:block;max-width:100%;max-height:420px;margin:12px 0 4px}
+.rows a,.rows div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line);text-decoration:none}.rows a:hover span:first-child{text-decoration:underline}
+.page{max-width:720px}.item{padding:0 0 22px;margin:0 0 22px;border-bottom:1px solid var(--line)}
+#list{display:none}
+@media(max-width:760px){header{padding:12px 16px 0}nav{gap:13px;font-size:15px;overflow-x:auto;width:100%}.note{margin:0 0 10px}main{padding:16px 16px 48px}#tree{display:block}#fan .nm,#fan .yr{display:none}#list{display:block}
+ #card{position:fixed;left:0;right:0;bottom:0;max-height:75vh;overflow:auto;background:var(--card);border-top:1px solid var(--line);padding:20px 16px}#card button{right:12px;top:12px}}
+@media print{nav,#card button{display:none}#tree{display:block}#fan{max-height:none}@page{size:A4 landscape;margin:10mm}}
+</style></head><body>
+<header><h1></h1><nav></nav><span class="note"></span></header>
+<main>
+<section id="tree"><div><div id="intro"></div><aside id="card" aria-live="polite" hidden></aside></div><div><svg id="fan" viewBox="0 0 1184 776" role="group"></svg><div id="list" class="rows"></div></div></section>
+<section id="places" class="page" hidden></section><section id="stories" class="page" hidden></section><section id="people" class="page rows" hidden></section><section id="questions" class="page" hidden></section>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const M=JSON.parse(document.getElementById("data").textContent),L=M.labels,P=M.people,T=M.tree;
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt()+";");
+const fill=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]);
+const generation=g=>L.generations[g]||fill(L.generation_n,{n:g});
+const person=id=>P[id].hidden?esc(P[id].name):`<a href="#/tree/${encodeURIComponent(id)}">${esc(P[id].name)}</a>`;
+const block=(title,html)=>html?`<h3>${esc(title)}</h3>${html}`:"";
+
+// ---- fan ----
+const C=592,SPAN=216,numbers=Object.keys(T).map(Number),deepest=Math.max(...numbers.map(n=>Math.floor(Math.log2(n))));
+const rings=deepest>4?5:4,R=rings==5?[70,152,248,352,464,590]:[70,168,292,430,590];
+const at=(r,a)=>{a*=Math.PI/180;return [C+r*Math.sin(a),C-r*Math.cos(a)]},xy=(r,a)=>at(r,a).map(v=>v.toFixed(1)).join(" ");
+const colour=n=>{const g=Math.floor(Math.log2(n));return "abcd"[g<2?(n-2)*2:Math.floor(n/2**(g-2))-4]};
+function label(name,years,x,y,rot,wide,high){
+  const names=name.split(/\s+/),all=years?[...names,years]:names;
+  const k=Math.min(1,wide/(Math.max(...all.map(t=>t.length))*8.3),high/(all.length*18));
+  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${k.toFixed(2)})">`+all.map((t,i)=>`<text class="${i<names.length?"nm":"yr"}" y="${5-(all.length-1)*9+i*18}">${esc(t)}</text>`).join("")+"</g>"}
+function segment(n){
+  const g=Math.floor(Math.log2(n)),step=SPAN/2**g,a=-SPAN/2+(n-2**g)*step,b=a+step,m=(a+b)/2,r=R[g-1]+2,q=R[g]-2,id=T[n],p=P[id],mid=(r+q)/2,[x,y]=at(mid,m);
+  const path=`<path fill="var(--${colour(n)})" d="M${xy(r,a)}A${r} ${r} 0 0 1 ${xy(r,b)}L${xy(q,b)}A${q} ${q} 0 0 0 ${xy(q,a)}Z"/>`;
+  const wide=mid*step*Math.PI/180-10,high=q-r-10,text=p?p.name:"?",years=p?p.brief||"":"";
+  const t=g==5?label(text,years,x,y,m<0?m+90:m-90,high,wide):label(text,years,x,y,m,wide,high);
+  if(!p)return `<g class="seg none" role="img" aria-label="${esc(L.unknown)}">${path}${t}</g>`;
+  if(p.hidden)return `<g class="seg">${path}${t}</g>`;
+  return `<a class="seg ${M.pale.includes(n)?"pale":""}" data-id="${esc(id)}" href="#/tree/${encodeURIComponent(id)}" aria-label="${esc(p.name+" "+p.years)}">${path}${t}</a>`}
+function drawTree(){
+  let s="",list="",known=0,all=0;
+  for(let g=1;g<=rings;g++){let rows="";for(let n=2**g;n<2**(g+1);n++){all++;if(T[n]){known++;const p=P[T[n]];rows+=p.hidden?`<div><span>${esc(p.name)}</span></div>`:`<a href="#/tree/${encodeURIComponent(T[n])}"><span>${esc(p.name)}</span><span class="soft">${esc(p.years)}</span></a>`}s+=segment(n)}
+    if(rows)list+=`<h3>${esc(generation(g))}</h3>${rows}`}
+  const me=P[M.start],middle=`<circle cx="${C}" cy="${C}" r="66" fill="#fffdf9" style="stroke:var(--ink);stroke-width:1"/>${label(me.name,me.brief||"",C,C,0,108,90)}`;
+  s+=me.hidden?`<g>${middle}</g>`:`<a class="seg" data-id="${esc(M.start)}" href="#/tree/${encodeURIComponent(M.start)}" aria-label="${esc(me.name)}">${middle}</a>`;
+  $("fan").innerHTML=s;$("fan").setAttribute("aria-label",me.hidden?L.heading_shared:fill(L.heading,{name:me.name}));$("list").innerHTML=list;
+  const further=[...new Set(numbers.filter(n=>n>=2**(rings+1)).map(n=>T[n]))].map(id=>P[id].hidden?"":`<a href="#/tree/${encodeURIComponent(id)}"><span>${esc(P[id].name)}</span><span class="soft">${esc(P[id].years)}</span></a>`).join("");
+  $("intro").innerHTML=`<h2>${esc(me.hidden?L.heading_shared:fill(L.heading,{name:me.name.split(" ")[0]}))}</h2><p>${me.hidden?"":esc(fill(L.middle,{name:me.name.split(" ")[0]}))+" "}${esc(L.intro)}</p>`+
+    `<p>${esc(fill(L.count,{known,all}))}</p><p class="soft">${esc(L.paler)}<br>${esc(L.unknown_note)}</p><p class="soft">${esc(L.tap)}</p>`+(further?`<h3>${esc(L.further)}</h3><div class="rows">${further}</div>`:"")}
+function drawCard(id){
+  const p=P[id],open=!!p&&!p.hidden;
+  document.querySelectorAll(".sel").forEach(e=>e.classList.remove("sel"));
+  $("card").hidden=!open;$("intro").hidden=open&&!matchMedia("(max-width:760px)").matches;if(!open)return;
+  document.querySelectorAll(".seg[data-id]").forEach(e=>e.dataset.id===id&&e.classList.add("sel"));
+  const quiet=t=>`<p class="soft">${esc(t)}</p>`;
+  $("card").innerHTML=`<button aria-label="${esc(L.close)}">×</button><h2>${esc(p.name)}</h2><p class="soft">${esc([p.years,p.generation?generation(p.generation):""].filter(Boolean).join(" · "))}</p>`+
+    p.pictures.map(x=>`<img src="${x.src}" alt="${esc(x.caption)}">${quiet(x.caption)}`).join("")+
+    p.facts.map(f=>`<p>${esc(f.text)}<br><span class="soft">${esc(f.source)}</span></p>`).join("")+
+    block(L.sure,p.sure&&`<p>${esc(p.sure)}</p>`)+block(L.weakest,p.weakest&&`<p>${esc(p.weakest)}</p>`)+block(L.why,p.why.filter(w=>w!==L.known).map(w=>`<p>${esc(w)}</p>`).join(""))+
+    block(L.fits,p.fits&&`<p>${esc(p.fits)}</p>`)+block(L.against,p.against&&`<p>${esc(p.against)}</p>`)+
+    block(L.child,p.child&&`<p>${person(p.child)}</p>`)+block(L.parents,p.parents.map(x=>`<p>${person(x)}</p>`).join(""))+
+    block(L.stories,M.stories.map((s,i)=>s.people.includes(id)?`<p><a href="#/stories/${i}">${esc(s.title)}</a></p>`:"").join(""))+
+    block(L.open,M.questions.filter(q=>q.about===id).map(q=>`<p>${esc(q.text)}</p>`).join(""));
+  $("card").querySelector("button").onclick=()=>{location.hash="/tree"};$("card").scrollTop=0}
+
+// ---- the other sections ----
+const who=ids=>ids.length?`<p class="soft">${ids.map(person).join(", ")}</p>`:"",empty=`<p class="soft">${esc(L.nothing)}</p>`;
+function drawRest(){
+  $("places").innerHTML=M.places.map(p=>`<div class="item"><h3 class="serif">${esc(p.name)}</h3>${p.then?`<p class="soft">${esc(p.then)}</p>`:""}<p>${esc(p.text)}</p>${who(p.people)}`+
+    (p.picture?`<img src="${p.picture.src}" alt="${esc(p.picture.caption)}"><p class="soft">${esc(p.picture.caption)}</p>`:"")+`<p class="soft">${esc(p.source)}</p>${p.map?`<p class="soft"><a href="${esc(p.map)}">${esc(L.map)}</a></p>`:""}</div>`).join("")||empty;
+  $("stories").innerHTML=M.stories.map((s,i)=>`<div class="item" id="story-${i}"><h3 class="serif">${esc(s.title)}</h3><p>${esc(s.text)}</p>${who(s.people)}<p class="soft">${s.sources.map(esc).join("<br>")}</p></div>`).join("")||empty;
+  const groups={};for(const [id,p] of Object.entries(P))if(!p.hidden&&id!==M.start)(groups[p.generation??99]??=[]).push(id);
+  $("people").innerHTML=Object.keys(groups).sort((a,b)=>a-b).map(g=>`<h3>${esc(g==99?L.others:generation(+g))}</h3>`+groups[g].map(id=>`<a href="#/tree/${encodeURIComponent(id)}"><span>${esc(P[id].name)}</span><span class="soft">${esc(P[id].years)}</span></a>`).join("")).join("")||empty;
+  const asks={};for(const q of M.questions)(asks[q.who]??=[]).push(q);
+  $("questions").innerHTML=Object.entries(asks).map(([w,qs])=>`<div class="item"><h3 class="serif">${esc(w)}</h3>${qs.map(q=>`<p>${esc(q.text)}${q.who.endsWith(P[q.about].name)?"":`<br><span class="soft">${person(q.about)}</span>`}</p>`).join("")}</div>`).join("")||empty}
+// "#/people" and not "#people": otherwise the browser jumps to the section and hides the menu
+let last="";const TABS=["tree","places","stories","people",...(M.share?[]:["questions"])];
+function show(){
+  let [tab,id]=location.hash.slice(2).split("/");if(!TABS.includes(tab))tab="tree";
+  for(const t of TABS)$(t).hidden=t!==tab;$("questions").hidden=tab!=="questions";
+  document.querySelectorAll("nav a").forEach(a=>a.hash==="#/"+tab?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  drawCard(tab==="tree"&&id?decodeURIComponent(id):"");
+  if(tab!==last)scrollTo(0,0);last=tab;
+  if(tab==="stories"&&id)document.getElementById("story-"+id)?.scrollIntoView()}
+document.querySelector("h1").textContent=M.title;document.querySelector(".note").textContent=M.invented?L.invented:`${L.updated} ${M.updated}`;
+document.querySelector("nav").innerHTML=TABS.map(t=>`<a href="#/${t}">${esc(L[t])}</a>`).join("");
+drawTree();drawRest();addEventListener("hashchange",show);show();
+</script></body></html>

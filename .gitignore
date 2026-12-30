@@ -1,0 +1,9 @@
+# a family never belongs in this repository; only the invented one in example/ does
+/families/
+*.m4a
+*.mp3
+*.wav
+*.part
+backup/
+__pycache__/
+.DS_Store

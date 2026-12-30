@@ -1,0 +1,109 @@
+{
+ "title": "Falk and Zielny family",
+ "language": "en",
+ "invented": true,
+ "start": "mia",
+ "living_ok": ["mia", "martin", "julia", "aldona", "edyta"],
+ "can_ask": ["aldona", "edyta"],
+ "people": {
+  "mia": {"name": "Mia Falk", "born": "2006", "years_from": ["own"]},
+  "martin": {"name": "Martin Falk", "born": "1979", "years_from": ["own"]},
+  "julia": {"name": "Julia Zielna", "born": "1982", "years_from": ["own"]},
+  "karl": {"name": "Karl Falk", "born": "1938", "died": "2016", "years_from": ["own"]},
+  "aldona": {"name": "Aldona Salna", "born": "1944", "years_from": ["own"]},
+  "adam": {"name": "Adam Zielny", "born": "1948", "died": "2020", "years_from": ["own"]},
+  "edyta": {"name": "Edyta Orlik", "born": "1956", "years_from": ["own"]},
+  "emil": {"name": "Emil Falk", "born": "1912", "died": "1983", "years_from": ["emil-baptism", "falk-grave"]},
+  "berta": {"name": "Berta Lorenz", "born": "1918", "died": "2001", "years_from": ["falk-grave"]},
+  "bronius": {"name": "Bronius Salna", "born": "1907", "died": "1979", "years_from": ["aldona-call#4", "aldona-call#17"]},
+  "domicele": {"name": "Domicele Girule", "born": "1912", "died": "1994", "years_from": ["aldona-call#6", "own"]},
+  "piotr": {"name": "Piotr Zielny", "born": "1911", "died": "1968", "years_from": ["piotr-birth", "edyta-visit"]},
+  "apolonia": {"name": "Apolonia Dudek", "born": "about 1915", "died": "1987", "years_from": ["edyta-visit"]},
+  "hubert": {"name": "Hubert Orlik", "born": "1928", "died": "1999", "years_from": ["edyta-visit"]},
+  "gustav": {"name": "Gustav Falk", "born": "about 1880", "years_from": ["emil-baptism"]},
+  "otto": {"name": "Otto Lorenz", "born": "1889", "years_from": ["berta-wedding"]},
+  "marta": {"name": "Marta Kuhn", "born": "1893", "years_from": ["berta-wedding"]},
+  "ignas": {"name": "Ignas Salna"},
+  "tekle": {"name": "Tekle Rimke"},
+  "motiejus": {"name": "Motiejus Girulis"},
+  "wojciech": {"name": "Wojciech Zielny", "born": "1878", "years_from": ["piotr-birth"]},
+  "jadwiga": {"name": "Jadwiga Sowa", "born": "1884", "years_from": ["piotr-birth"]},
+  "jakub": {"name": "Jakub Dudek", "born": "1882", "years_from": ["apolonia-baptism"]},
+  "szymon": {"name": "Szymon Orlik"},
+  "kunegunda": {"name": "Kunegunda Lipska"}
+ },
+ "links": [
+  {"child": "mia", "parent": "martin", "role": "father", "sure": "known", "source": "own"},
+  {"child": "mia", "parent": "julia", "role": "mother", "sure": "known", "source": "own"},
+  {"child": "martin", "parent": "karl", "role": "father", "sure": "known", "source": "own"},
+  {"child": "martin", "parent": "aldona", "role": "mother", "sure": "known", "source": "own"},
+  {"child": "julia", "parent": "adam", "role": "father", "sure": "known", "source": "own"},
+  {"child": "julia", "parent": "edyta", "role": "mother", "sure": "known", "source": "own"},
+  {"child": "karl", "parent": "emil", "role": "father", "sure": "record", "source": "karl-birth", "says": "son of the baker Emil Falk and his wife Berta, born Lorenz"},
+  {"child": "karl", "parent": "berta", "role": "mother", "sure": "record", "source": "karl-birth", "says": "son of the baker Emil Falk and his wife Berta, born Lorenz"},
+  {"child": "aldona", "parent": "bronius", "role": "father", "sure": "told", "source": "aldona-call#3"},
+  {"child": "aldona", "parent": "domicele", "role": "mother", "sure": "told", "source": "aldona-call#5"},
+  {"child": "adam", "parent": "piotr", "role": "father", "sure": "record", "source": "adam-birth", "says": "syn Piotra Zielnego i Apolonii z domu Dudek (son of Piotr Zielny and Apolonia, born Dudek)"},
+  {"child": "adam", "parent": "apolonia", "role": "mother", "sure": "record", "source": "adam-birth", "says": "syn Piotra Zielnego i Apolonii z domu Dudek (son of Piotr Zielny and Apolonia, born Dudek)"},
+  {"child": "edyta", "parent": "hubert", "role": "father", "sure": "told", "source": "edyta-visit"},
+  {"child": "emil", "parent": "gustav", "role": "father", "sure": "record", "source": "emil-baptism", "says": "Emil, son of Gustav Falk, miller"},
+  {"child": "berta", "parent": "otto", "role": "father", "sure": "record", "source": "berta-wedding", "says": "daughter of Otto Lorenz and Marta, born Kuhn"},
+  {"child": "berta", "parent": "marta", "role": "mother", "sure": "record", "source": "berta-wedding", "says": "daughter of Otto Lorenz and Marta, born Kuhn"},
+  {"child": "bronius", "parent": "ignas", "role": "father", "sure": "told", "source": "aldona-call#9"},
+  {"child": "bronius", "parent": "tekle", "role": "mother", "sure": "told", "source": "aldona-call#10"},
+  {"child": "domicele", "parent": "motiejus", "role": "father", "sure": "told", "source": "aldona-call#12"},
+  {"child": "piotr", "parent": "wojciech", "role": "father", "sure": "record", "source": "piotr-birth", "says": "syn Wojciecha i Jadwigi z Sowów (son of Wojciech and Jadwiga, born Sowa)"},
+  {"child": "piotr", "parent": "jadwiga", "role": "mother", "sure": "record", "source": "piotr-birth", "says": "syn Wojciecha i Jadwigi z Sowów (son of Wojciech and Jadwiga, born Sowa)"},
+  {"child": "apolonia", "parent": "jakub", "role": "father", "sure": "likely", "source": "apolonia-baptism", "fits": ["place", "date"], "against": "The entry gives house number 14, the family remembers number 9."},
+  {"child": "hubert", "parent": "szymon", "role": "father", "sure": "told", "source": "edyta-visit"},
+  {"child": "hubert", "parent": "kunegunda", "role": "mother", "sure": "told", "source": "edyta-visit"}
+ ],
+ "facts": [
+  {"person": "karl", "text": "A ship's cook who came home every winter.", "source": "own"},
+  {"person": "bronius", "text": "The ferryman. He took people across the river in his boat.", "source": "aldona-call#2"},
+  {"person": "bronius", "text": "Born in 1907. Aldona thinks it was in Miglupis.", "source": "aldona-call#4", "share": false},
+  {"person": "domicele", "text": "She could mend any clock. She learned it from her mother.", "source": "aldona-call#7"},
+  {"person": "emil", "text": "A baker.", "source": "karl-birth"},
+  {"person": "gustav", "text": "A miller.", "source": "emil-baptism"},
+  {"person": "piotr", "text": "A glazier. He put new windows into half the village.", "source": "edyta-visit"}
+ ],
+ "stories": [
+  {"title": "A ticket for the goat", "text": "In 1950 we moved to the town. Or was it 1951? My mother took the goat on the bus. The driver wanted a ticket for the goat. So my mother bought a child's ticket. The goat lived in the town for six more years. Every child in our street knew her.", "people": ["domicele"], "sources": ["aldona-call#14", "aldona-call#16", "aldona-call#19"]},
+  {"title": "The Clockmaker", "text": "My grandmother mended clocks. Everybody called her the Clockmaker. I never heard her real name.", "people": [], "sources": ["aldona-call#13"]},
+  {"title": "The bicycle in the shed", "text": "Bronius died in the spring of 1979. My brother took his bicycle. It is still in his shed.", "people": ["bronius"], "sources": ["aldona-call#17", "aldona-call#18"], "share": false}
+ ],
+ "places": [
+  {"name": "Miglupis", "then": "Lithuania (invented village)", "text": "The ferry house, right by the river. Bronius was the ferryman.", "people": ["bronius", "aldona"], "source": "aldona-call#1"},
+  {"name": "Falkenried am Moor", "then": "Germany (invented village)", "text": "Emil was baptised here in 1912. His father Gustav was a miller.", "people": ["emil", "gustav"], "source": "emil-baptism"},
+  {"name": "Zieleńka Dolna", "then": "Russian Empire until 1918, then Poland (invented village)", "text": "Piotr was baptised here in 1911, and an Apolonia Dudek in 1915.", "people": ["piotr", "apolonia"], "source": "piotr-birth"}
+ ],
+ "pictures": [],
+ "questions": [
+  {"text": "The move to the town: was it in 1950 or in 1951? Is there a photo or a paper from that year?", "about": "domicele", "ask": "aldona"},
+  {"text": "Is there a photo of the ferry house in Miglupis, or a paper with its address?", "about": "bronius", "ask": "aldona"},
+  {"text": "What was your mother called before she married?", "about": "edyta", "ask": "edyta"},
+  {"text": "Baptism of Domicele Girule, about 1912. It names both her parents, so also the grandmother whom everybody called only the Clockmaker.", "about": "domicele", "ask": "archive"},
+  {"text": "Wedding of Apolonia Dudek and Piotr Zielny, 1935 to 1948. It should name her father and settle whether Jakub is the right one.", "about": "apolonia", "ask": "archive"},
+  {"text": "What was the Clockmaker's real name?", "about": "domicele", "ask": "aldona", "answer": "She never heard it (call of 7 March)."}
+ ],
+ "sources": {
+  "karl-birth": {"kind": "paper", "title": "Karl's birth certificate, at home in the blue folder"},
+  "adam-birth": {"kind": "paper", "title": "Adam's birth certificate, at Edyta's home"},
+  "falk-grave": {"kind": "paper", "title": "Photo of the gravestone of Emil and Berta Falk, in the blue folder"},
+  "emil-baptism": {"kind": "record", "title": "Baptism of Emil Falk, 1912", "where": "Invented archive, church book of Falkenried am Moor, page 41", "seen": "2026-03-21"},
+  "berta-wedding": {"kind": "record", "title": "Wedding of Emil Falk and Berta Lorenz, 1937", "where": "Invented archive, wedding register, entry 17", "seen": "2026-03-21"},
+  "piotr-birth": {"kind": "record", "title": "Birth of Piotr Zielny, 1911", "where": "Invented archive, church book of Zieleńka Dolna, entry 63", "seen": "2026-03-28"},
+  "apolonia-baptism": {"kind": "record", "title": "Baptism of an Apolonia Dudek, 1915", "where": "Invented archive, church book of Zieleńka Dolna, entry 88", "seen": "2026-03-28"},
+  "edyta-visit": {"kind": "told", "who": "edyta", "date": "2026-03-15", "title": "Edyta, visit of 15 March 2026"}
+ },
+ "calls": {
+  "aldona-call": {"with": "aldona", "date": "7 March 2026", "folder": "calls/2026-03-07 Aldona"}
+ },
+ "searches": [
+  {"person": "emil", "what": "baptism", "where": "Invented archive, church book of Falkenried am Moor", "years": "1910 to 1914", "date": "2026-03-21", "result": "found", "note": "The mother's name is under an ink stain: not read."}
+ ],
+ "orders": {
+  "church-books": {"archive": "Invented State Archive", "status": "sent", "sent": "2026-04-02", "limit": 10, "link": "https://example.org/reading-room", "checked": "2026-04-02", "address": "1 Example Street", "open": "Tuesday to Friday, 9:00 to 17:00", "phone": "000 000", "day": "Wednesday 13 May 2026", "bring": ["ID", "charged phone", "charger"], "papers": ["order form", "request to take pictures"], "files": [{"ref": "12 / 1 / 345", "what": "Births in the parish of Miglupis, 1910 to 1914", "why": "Domicele Girule, born 1912, and both her parents", "person": "domicele", "read_at": "https://example.org/catalogue/345"}, {"ref": "12 / 1 / 352", "what": "Weddings in the parish of Miglupis, 1930 to 1940", "why": "Bronius Salna and Domicele Girule", "person": "bronius", "read_at": "https://example.org/catalogue/352"}], "sent_files": [{"ref": "12 / 1 / 345", "what": "Births in the parish of Miglupis, 1910 to 1914", "why": "Domicele Girule, born 1912, and both her parents", "person": "domicele", "read_at": "https://example.org/catalogue/345"}, {"ref": "12 / 1 / 352", "what": "Weddings in the parish of Miglupis, 1930 to 1940", "why": "Bronius Salna and Domicele Girule", "person": "bronius", "read_at": "https://example.org/catalogue/352"}]}
+ },
+ "labels": {}
+}

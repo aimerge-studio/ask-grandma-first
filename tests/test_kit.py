@@ -1,0 +1,560 @@
+"""python3 -m unittest discover -s tests   (no internet, no packages, a few seconds)"""
+import copy
+import json
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import family  # noqa: E402
+import listen  # noqa: E402
+import strips  # noqa: E402
+
+JPEG = b"\xff\xd8" + b"\xff\xe0\x00\x10JFIF\0\1\1\0\0\1\0\1\0\0" + b"\xff\xda\x00\x02 no real picture \xff\xd9"
+BASE = {
+    "title": "Test family", "start": "me", "living_ok": ["me", "gran"], "can_ask": ["gran"],
+    "people": {"me": {"name": "Tina Test", "born": "2000"}, "dad": {"name": "Udo Test", "born": "1970"}, "mum": {"name": "Vera Probe", "born": "1972"},
+               "gran": {"name": "Aldona Old", "born": "1938"}, "grandpa": {"name": "Willi Test", "born": "1940", "died": "1999"},
+               "great": {"name": "Bronius Old", "born": "1915", "died": "1990"}, "wmother": {"name": "Xenia Farm", "born": "1912", "died": "1980"},
+               "other": {"name": "Zita Probe", "born": "1944", "died": "2001"}},
+    "links": [{"child": "me", "parent": "dad", "role": "father", "sure": "known", "source": "own"},
+              {"child": "me", "parent": "mum", "role": "mother", "sure": "known", "source": "own"},
+              {"child": "dad", "parent": "gran", "role": "mother", "sure": "known", "source": "own"},
+              {"child": "dad", "parent": "grandpa", "role": "father", "sure": "known", "source": "own"},
+              {"child": "mum", "parent": "other", "role": "mother", "sure": "known", "source": "own"},
+              {"child": "grandpa", "parent": "wmother", "role": "mother", "sure": "record", "source": "birth", "says": "son of Xenia"},
+              {"child": "gran", "parent": "great", "role": "father", "sure": "told", "source": "c1#1"}],
+    "sources": {"birth": {"kind": "record", "title": "Birth entry", "where": "Invented archive, book 1, page 2", "seen": "2026-12-01"}},
+    "calls": {"c1": {"with": "gran", "date": "2026-12-12", "folder": "calls/one"}},
+}
+for _p in BASE["people"].values():
+    _p["years_from"] = ["own"]
+TRANSCRIPT = [{"start": 0, "end": 5, "text": "May I record this?"}, {"start": 60, "end": 66, "text": "My father was Bronius. He was a carpenter."}]
+CLAIMS = [{"n": 1, "at": "01:01", "says": "My father was Bronius", "means": "Bronius is the father of Aldona", "answer": "right"},
+          {"n": 2, "at": "01:03", "says": "He was a carpenter", "means": "Bronius was a carpenter", "answer": "waiting"}]
+
+
+class Kit(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.folder = family.new(Path(self.tmp.name) / "Our family")
+        (self.folder / "calls/one").mkdir()
+        self.put("calls/one/first.json", TRANSCRIPT)
+        self.put("calls/one/compared.md", [])
+        self.put("calls/one/claims.json", CLAIMS)
+        self.data = {**json.loads((self.folder / "family.json").read_text()), **copy.deepcopy(BASE)}
+
+    def put(self, name, value):
+        (self.folder / name).write_text(json.dumps(value), encoding="utf-8")
+
+    def family(self):
+        self.put("family.json", self.data)
+        return family.Family(self.folder)
+
+    def wrong(self, text):
+        found = family.check(self.family())[0]
+        self.assertTrue(any(text in line for line in found), f"expected “{text}” in {found}")
+
+    def link(self, child, role="father"):
+        return next(l for l in self.data["links"] if l["child"] == child and l["role"] == role)
+
+    def test_good_family_has_no_errors(self):
+        self.assertEqual(family.check(self.family()), ([], []))
+
+    # --- the mistakes this kit exists to prevent ---
+    def test_a_count_from_somebodys_tree(self):
+        self.data["people"]["count"] = {"name": "Count Old", "born": "1650", "years_from": ["cousin"]}
+        self.data["sources"]["cousin"] = {"kind": "tree", "title": "A cousin's tree"}
+        self.data["links"].append({"child": "great", "parent": "count", "role": "father", "sure": "told", "source": "cousin"})
+        self.wrong("only a hint")
+        self.wrong("does not fit, 265 years")
+
+    def test_fixed_only_puts_heard_words_right(self):
+        self.put("calls/one/claims.json", [{**CLAIMS[0], "fixed": "My father was Bronis"}])
+        self.assertEqual(family.check(self.family())[0], [])
+        self.assertIn("My father was Bronis (heard as “My father was Bronius”)", self.page())
+        self.put("calls/one/claims.json", [{**CLAIMS[0], "fixed": "He owned three farms and a mill near the river"}])
+        self.assertTrue(any("needs its own source" in line for line in family.check(self.family())[1]))
+        self.put("calls/one/first.json", [{"start": 60, "end": 66, "text": "He was born in 1919 in the village."}])
+        self.put("calls/one/claims.json", [{**CLAIMS[0], "says": "He was born in 1919 in the village.", "fixed": "He was born in 1899 in the village."}])
+        self.wrong("not change a number")
+
+    def test_family_never_inside_a_code_folder(self):
+        (Path(self.tmp.name) / ".git").mkdir()
+        self.wrong("inside a code folder")
+        with self.assertRaises(family.Problem):
+            family.new(Path(self.tmp.name) / "Second")
+
+    def test_words_nobody_said(self):
+        self.put("calls/one/claims.json", [{**CLAIMS[0], "says": "My father was Bronius from Riga"}])
+        self.wrong("are in no transcript")
+
+    def test_words_at_another_minute(self):
+        self.put("calls/one/claims.json", [{**CLAIMS[0], "at": "25:00"}])
+        self.wrong("are in no transcript")
+
+    def test_unconfirmed_line_cannot_be_used(self):
+        self.data["facts"] = [{"person": "great", "text": "A carpenter.", "source": "c1#2"}]
+        self.wrong("not confirmed yet")
+
+    def test_same_surname_is_not_kinship(self):
+        self.link("gran").update(sure="likely", fits=["place"], against="nothing found")
+        self.wrong("same surname is not proof")
+
+    def test_question_about_the_other_side(self):
+        for about in ("other", "wmother"):  # the other grandmother, and the husband's mother
+            self.data["questions"] = [{"text": "Who was she?", "about": about, "ask": "gran"}]
+            self.wrong("side of the family")
+        for about in ("great", "grandpa", "gran", "dad"):
+            self.data["questions"] = [{"text": "Who was he?", "about": about, "ask": "gran"}]
+            self.assertEqual(family.check(self.family())[0], [])
+
+    def test_years_without_source(self):
+        del self.data["people"]["great"]["years_from"]
+        self.wrong("The years of Bronius Old: it does not say where this comes from")
+
+    def test_fact_without_source(self):
+        self.data["facts"] = [{"person": "great", "text": "Born in Riga."}]
+        self.wrong("does not say where this comes from")
+
+    def test_record_needs_its_words(self):
+        self.link("grandpa", "mother")["says"] = ""
+        self.wrong("write down the words in the record")
+
+    def test_own_knowledge_ends_with_grandparents(self):
+        self.link("gran").update(sure="known", source="own")
+        self.wrong("only for your own parents, grandparents and children")
+
+    def test_impossible_dates(self):
+        self.data["people"]["great"]["born"] = "1933"
+        self.wrong("does not fit, only 5 years")
+
+    def test_circle(self):
+        self.data["links"].append({"child": "great", "parent": "me", "role": "father", "sure": "told", "source": "c1#1"})
+        self.wrong("their own ancestor")
+        next(family.next_steps(self.family()))  # must end
+
+    def test_picture_of_another_village(self):
+        (self.folder / "pictures/p.jpg").write_bytes(JPEG)
+        self.data["places"] = [{"name": "Millbrook", "lat": 55.0, "lon": 25.0, "source": "own", "picture": {"file": "pictures/p.jpg", "lat": 55.2, "lon": 25.0}}]
+        self.wrong("shows another place")
+        del self.data["places"][0]["picture"]["lat"]
+        self.wrong("where the picture was taken")
+
+    def test_face_is_not_enough(self):
+        (self.folder / "pictures/p.jpg").write_bytes(JPEG)
+        self.data["pictures"] = [{"file": "pictures/p.jpg", "people": ["great"]}]
+        self.wrong("A face is never enough")
+        self.data["pictures"][0]["said_by"] = "claude"
+        self.wrong("A face is never enough")
+        self.data["pictures"][0]["said_by"] = "gran"
+        self.assertEqual(family.check(self.family())[0], [])
+
+    def order(self, **more):
+        return {"archive": "Invented archive", "link": "https://example.org", "checked": "2026-12-29", "limit": 2, "status": "draft",
+                "files": [{"ref": "1/2/3", "what": "births", "person": "gran", "read_at": "https://example.org/3"}], **more}
+
+    def test_order_is_fixed_once_sent(self):
+        self.data["orders"] = {"o1": self.order()}
+        self.family()
+        self.assertEqual(family.main(["sent", str(self.folder), "o1"]), 0)
+        self.data = json.loads((self.folder / "family.json").read_text())
+        self.assertEqual(family.check(self.family())[0], [])
+        self.data["orders"]["o1"]["files"].append({"ref": "1/2/4", "read_at": "x"})
+        self.wrong("was already sent")
+
+    def test_order_limit_and_nothing_from_memory(self):
+        self.data["orders"] = {"o1": self.order(files=[{"ref": str(i)} for i in range(3)], checked="")}
+        for text in ("takes 2 at a time", "does not say where its number was read", "the day it was read"):
+            self.wrong(text)
+
+    # --- the page ---
+    def page(self, share=False):
+        return family.write_page(self.family(), share).read_text(encoding="utf-8")
+
+    def test_page_hides_the_living_unless_they_agreed(self):
+        text = self.page()
+        self.assertIn("Aldona Old", text)          # agreed
+        self.assertNotIn("Udo Test", text)       # did not
+        self.assertIn("Bronius Old", text)
+        self.assertTrue(list((self.folder / "backup").glob("family *.json")))
+
+    def test_shared_page_has_no_living_person(self):
+        self.data["questions"] = [{"text": "Ask Aldona about the house", "about": "great", "ask": "gran"}]
+        for old, new in (("me", "tina"), ("dad", "udo"), ("gran", "aldona")):  # ids are often first names
+            self.data = json.loads(json.dumps(self.data).replace(f'"{old}"', f'"{new}"'))
+        text = self.page(share=True)
+        for name in ("tina", "udo", "vera", "aldona"):
+            self.assertNotIn(name, text.casefold())
+        self.assertIn("Bronius Old", text)
+
+    def test_shared_page_stops_at_a_title_or_a_full_name(self):
+        self.data["title"] = "Tina's family"
+        with self.assertRaises(family.Problem):
+            self.page(share=True)
+        self.data["title"] = "Test family"
+        self.data["people"]["dad"]["name"] = "Bronius Test"  # an ancestor is called Bronius too
+        self.data["facts"] = [{"person": "great", "text": "Bronius was a carpenter.", "source": "own"}]
+        self.page(share=True)
+        self.data["facts"] = [{"person": "great", "text": "He looked like Bronius Test.", "source": "own"}]
+        with self.assertRaises(family.Problem):
+            self.page(share=True)
+
+    def test_shared_page_stops_when_a_text_names_the_living(self):
+        self.data["facts"] = [{"person": "great", "text": "He taught Aldonas brother to plane.", "source": "own"}]
+        with self.assertRaises(family.Problem):
+            self.page(share=True)
+
+    def test_shared_page_lists_every_name_at_once(self):
+        self.data["facts"] = [{"person": "great", "text": "Tina remembers him.", "source": "own"}, {"person": "great", "text": "He carried Aldona.", "source": "own"}]
+        with self.assertRaises(family.Problem) as e:
+            self.page(share=True)
+        self.assertEqual(len(str(e.exception).splitlines()), 2)
+
+    def test_a_long_date_does_not_shrink_the_name(self):
+        self.data["people"]["great"].update(born="29 March 1915", died="about 1990")
+        card = family.model(self.family())["people"]["great"]
+        self.assertEqual((card["years"], card["brief"]), ("b. 29 March 1915, d. about 1990", "b. 1915, d. about 1990"))
+
+    def test_page_cannot_be_broken_by_text(self):
+        self.data["facts"] = [{"person": "great", "text": "</script><script>alert(1)</script>", "source": "own"}]
+        text = self.page()
+        self.assertEqual(text.count("</script>"), 2)
+        data = re.search(r'type="application/json">(.*?)</script>', text, re.S).group(1)
+        self.assertIn("alert(1)", next(p["facts"][0]["text"] for p in json.loads(data)["people"].values() if p["name"] == "Bronius Old"))
+
+    def test_weak_step_makes_everybody_behind_it_pale(self):
+        self.data["people"]["old"] = {"name": "Ignas Old", "born": "1885", "died": "1940", "years_from": ["own"]}
+        self.data["links"].append({"child": "great", "parent": "old", "role": "father", "sure": "record", "source": "birth", "says": "son of Ignas"})
+        m = family.model(self.family())
+        card = m["people"]["old"]
+        self.assertIn(next(int(n) for n, p in m["tree"].items() if p == "old"), m["pale"])
+        self.assertEqual(card["weakest"], "Bronius Old → Aldona Old")
+
+    def test_unknown_birth_is_judged_by_the_children(self):
+        self.data["people"]["old"] = {"name": "Ignas Old"}
+        self.data["links"].append({"child": "great", "parent": "old", "role": "father", "sure": "told", "source": "c1#1"})
+        self.assertFalse(self.family().living("old"))
+        self.data["people"]["lost"] = {"name": "Nobody Knows"}
+        self.assertTrue(self.family().living("lost"))
+
+    # --- found by the review: each of these once went wrong ---
+    def refused(self, text):
+        with self.assertRaises(family.Problem) as e:
+            self.family()
+        self.assertIn(text, str(e.exception))
+
+    def kinds(self, text, living):
+        self.data["people"]["gran"]["name"] = living
+        fam = self.family()
+        return {kind for kind, _, whom, _ in family.Names(fam, fam.hidden(True)).look(text) if whom == living}
+
+    def leaks(self, text, living):
+        return "stop" in self.kinds(text, living)
+
+    def test_no_year_is_no_death(self):
+        for died in ("unknown", "?", "still alive"):
+            self.data["people"]["gran"]["died"] = died
+            self.assertTrue(self.family().living("gran"))
+            self.assertTrue(any("still counts as living" in line for line in family.check(self.family())[1]))
+            self.assertNotIn("Aldona", self.page(share=True))
+        self.data["people"]["gran"]["living"] = False
+        self.assertFalse(self.family().living("gran"))
+
+    def test_wrong_form_is_said_in_words(self):
+        good = copy.deepcopy(self.data)
+        for change, text in ((lambda d: d["people"]["gran"].update(living=None), "true or false"), (lambda d: d["people"]["gran"].update(share="false"), "true or false"),
+                             (lambda d: d["people"]["gran"].pop("name"), "“name” is missing"), (lambda d: d["people"]["gran"].update(born=1945), "text in quotes"),
+                             (lambda d: d["links"][0].pop("parent"), "“parent” is missing"), (lambda d: d.update(facts=[{"person": "gran"}]), "“text” is missing"),
+                             (lambda d: d.update(stories=[{"text": "x"}]), "“title” is missing"), (lambda d: d["links"][0].update(source=["own"]), "text in quotes"),
+                             (lambda d: d.update(orders={"o": self.order(limit="10")}), "whole number"),
+                             (lambda d: d["labels"].update(fit_words="place"), "group of fields"), (lambda d: d["labels"].update(visit_steps="Ask first"), "must be a list")):
+            self.data = copy.deepcopy(good)
+            change(self.data)
+            self.refused(text)
+        self.data = good
+        self.data["people"]["great"]["shared"] = False
+        self.assertTrue(any("Is it misspelt?" in line for line in family.check(self.family())[1]))
+        (self.folder / "family.json").write_bytes('{"title": "Žemaitis"}'.encode("cp1257"))
+        with self.assertRaises(family.Problem) as e:
+            family.Family(self.folder)
+        self.assertIn("UTF-8", str(e.exception))
+
+    def test_unknown_ids_are_found(self):
+        for field in ("can_ask", "living_ok"):
+            self.data[field].append("grandma")
+            self.wrong(f"{field}: 'grandma' is not in the file")
+            self.data[field].pop()
+        self.data["searches"] = [{"person": "nobody", "result": "found"}]
+        self.wrong("'nobody' is not in the file")
+        self.data["orders"] = {"o": self.order(status="Sent")}
+        self.wrong("the status must be")
+
+    def test_names_of_the_living_in_every_form(self):
+        for living in ("Aldóna Salna", "Grandma Aldona Salna", "Anna Aldona Salna"):
+            self.assertTrue(self.leaks("He built the house for Aldona, born 1948.", living), living)
+        self.data["people"]["great"]["name"] = "Karl Lorenz"
+        self.assertTrue(self.leaks("He looked like Karl Falk.", "Karl Otto Falk"))
+        self.assertFalse(self.leaks("Karl was a baker.", "Karl Otto Falk"))   # the ancestor
+        self.assertTrue(self.leaks("Čia yra Jono sodyba", "Jonas Kalnas"))
+        self.assertEqual(self.kinds("Jono sodyba", "Jonas Kalnas"), {"maybe"})  # the first word of a sentence: only to be read
+        self.assertFalse(self.leaks("The town of Jonava", "Jonas Kalnas"))
+        self.assertFalse(self.leaks("One will be enough, she said. It may rain.", "Will May"))
+        self.assertTrue(self.leaks("רותי באה", "רותי כהן"))
+
+    def test_shared_page_searches_every_text(self):
+        (self.folder / "pictures/p.jpg").write_bytes(JPEG)
+        good = copy.deepcopy(self.data)
+        for change in (lambda d: d.update(places=[{"name": "Millbrook", "source": "own", "lat": 55.0, "lon": 25.0, "picture": {"file": "pictures/p.jpg", "lat": 55.0, "lon": 25.0, "credit": "Photo: Aldona Old"}}]),
+                       lambda d: d["people"]["great"].update(name="Bronius Old (father of Aldona)"), lambda d: d["people"]["great"].update(born="1915, like Aldonas aunt"),
+                       lambda d: d["calls"]["c1"].update(date="Aldona's birthday"), lambda d: d["labels"].update(tree="Aldona's tree")):
+            self.data = copy.deepcopy(good)
+            change(self.data)
+            with self.assertRaises(family.Problem):
+                self.page(share=True)
+
+    def test_home_and_story_of_the_living_stay_out(self):
+        self.data["places"] = [{"name": "Dock Street 5", "text": "Grandmother has lived here alone since 1990.", "people": ["gran"], "source": "own"}]
+        self.data["stories"] = [{"title": "My first school day", "text": "It rained.", "people": ["gran"], "sources": ["c1#1"]}]
+        self.assertIn("Dock Street", self.page())
+        text = self.page(share=True)
+        self.assertNotIn("Dock Street", text)
+        self.assertNotIn("first school day", text)
+        self.assertNotIn("My father was Bronius", text)  # her words stay at home
+
+    def test_names_that_belong_to_nobody_are_listed(self):
+        self.data["facts"] = [{"person": "great", "text": "The plane went to Vytenis Salna in Riga.", "source": "own"}]
+        fam = self.family()
+        found = family.names_on(fam, family.without_ids(family.model(fam, True)), True)
+        self.assertEqual(found["stop"] + found["maybe"], [])
+        self.assertEqual(found["name"], ["Vytenis Salna: “The plane went to Vytenis Salna in Riga.”"])
+        self.assertIn("Riga", found["word"])
+        self.data["facts"][0]["text"] = "Der Bäcker kam mit seinem Bruder Vytenis aus der Mühle."
+        fam = self.family()
+        self.assertTrue(family.names_on(fam, family.without_ids(family.model(fam, True)), True)["name"][0].endswith("Vytenis aus der Mühle.”"))
+
+    def test_grandchildren_named_after_the_dead(self):
+        self.data["people"]["great"]["name"] = "Martin Falk"
+        self.assertTrue(self.leaks("His granddaughter Martina, born 1972, lives in Bonn.", "Martina Falk"))
+        self.assertFalse(self.kinds("Martin Falk was a baker. Martin baked bread.", "Martina Falk") & {"stop"})
+        self.data["people"]["great"]["name"] = "Мирослав Лось"
+        self.assertTrue(self.leaks("Его внучка Мирослава живёт в Минске.", "Мирослава Лось"))
+        self.data["people"]["great"]["name"] = "Bronius Salna"
+        self.data["people"]["grandpa"]["name"] = "Karl Falk"
+        self.assertTrue(self.leaks("The house belongs to Bronius Falk.", "Bronius Falk"))
+        self.assertTrue(self.leaks("The house belongs to Falk Bronius.", "Bronius Falk"))
+        self.assertFalse(self.leaks("Karl Falk, Bronius Salna and a neighbour.", "Bronius Falk"))
+        self.assertEqual(self.kinds("Karl lives next door.", "Karl Meyer"), {"maybe"})
+        self.assertEqual(self.kinds("Karl Falk was a baker.", "Karl Meyer"), set())
+
+    def test_ordinary_sentences_are_not_stopped(self):
+        for text, living in (("A ship's cook who came home every winter.", "John A. Smith"), ("De familie woonde hier.", "Jan de Vries"), ("Von 1912 bis 1920 war er Bäcker.", "Karl von Berg"),
+                             ("Very little is known.", "Vera Stein"), ("They had five children.", "Theo Stein"), ("Tada jis išvyko.", "Tadas Stein"), ("Ryte jis kepė duoną.", "Rytis Stein"),
+                             ("b. 12 June 1944", "June Stein"), ("He died in May 1950.", "May Stein"), ("12. August 1926", "Augusta Stein"), ("he built it for aldona", "Aldona Stein")):
+            self.assertFalse(self.leaks(text, living), text)
+        self.assertEqual(self.kinds("he built it for aldona", "Aldona Stein"), {"maybe"})
+
+    def test_changed_names_are_at_least_listed(self):
+        self.data["people"]["great"]["name"] = "Zenon Lipa"
+        for text, living in (("Onos namas", "Ona Stein"), ("To jest dom Jana", "Jan Stein"), ("Письмо Еве", "Ева Штейн"), ("Dom Pawła", "Paweł Stein"), ("Dom Marka", "Marek Stein"),
+                             ("O Małgorzacie", "Małgorzata Stein"), ("Дом Павлу", "Павел Штейн"), ("Er war Bauer in Livland.", "Max Bauer")):
+            self.assertTrue(self.kinds(text, living) & {"maybe", "close"}, text)
+            self.assertFalse(self.leaks(text, living), text)
+        self.assertTrue(self.leaks("Он жил с Анной.", "Анна Штейн"))
+        self.assertTrue(self.leaks("The house of Max Bauer.", "Max Bauer"))
+
+    def test_the_telling_sentence_is_never_lost(self):
+        self.data["facts"] = [{"person": "great", "text": t, "source": "own"} for t in ("Vytenis kept bees.", "His brother Vytenis lives at 5 Dock Street.")]
+        fam = self.family()
+        self.assertTrue(any("brother Vytenis lives" in line for line in family.names_on(fam, family.without_ids(family.model(fam, True)), True)["name"]))
+
+    def test_scripts_without_capitals(self):
+        for text, living in (("הבית של רותי.", "רותי כהן"), ("ეს ნინო არის", "ნინო ბერიძე"), ("他为王小明盖了房子", "王小明"), ("他为王芳盖了房子", "王芳"), ("यह सीता है", "सीता शर्मा"), ("U\u0304 ir Aldo\u0301na.", "Aldóna Kalnė")):
+            self.assertTrue(self.leaks(text, living), text)
+        for text, living in (("היו להם עשרה ילדים", "שרה כהן"), ("הוא בנה לרותי", "רותי כהן"), ("민수가 왔다", "김민수")):  # inside a longer word: only listed
+            self.assertEqual(self.kinds(text, living), {"maybe"}, text)
+
+    def test_rough_births_count_from_the_latest_year(self):
+        for born, living in (("1912 or 1950", True), ("between 1910 and 1950", True), ("about 1880", False), ("1905", False), ("1950", True)):
+            self.data["people"]["lost"] = {"name": "Nobody Knows", "born": born, "years_from": ["own"]}
+            self.assertEqual(self.family().living("lost"), living, born)
+        self.data["people"]["lost"] = {"name": "Nobody Knows", "born": "1950", "died": "alive in 2024", "years_from": ["own"]}
+        self.assertTrue(self.family().living("lost"))
+
+    def test_next_step_never_repeats_itself(self):
+        self.put("calls/one/claims.json", [CLAIMS[0]])
+        self.data["people"]["gran"]["died"] = "2020"
+        self.data["searches"] = [{"person": "gran", "result": "found"}]
+        self.link("gran").update(sure="likely", source="birth", fits=["place", "age"], against="nothing found")
+        self.assertFalse([s for s in family.next_steps(self.family()) if "that was found" in s[1]])  # it was read already
+        self.data["orders"] = {"o": self.order(files=[{"ref": "1", "read_at": "x"}])}
+        self.wrong("whose record it asks for")
+        self.data.update(orders={}, searches=[], links=[], can_ask=[], calls={})
+        self.assertEqual(next(family.next_steps(self.family())), ("search", "Find the parents of Tina Test."))
+
+    def test_share_false_works_everywhere(self):
+        self.data["people"]["wmother"]["share"] = False
+        self.data["sources"]["birth"]["share"] = False
+        self.assertIn("Xenia", self.page())
+        text = self.page(share=True)
+        self.assertNotIn("Xenia", text)
+        self.assertNotIn("book 1, page 2", text)
+        self.assertIn("Not shown here", text)
+
+    def test_own_page_keeps_quiet_about_who_did_not_agree(self):
+        self.data["living_ok"] = []
+        self.data["sources"]["visit"] = {"kind": "told", "title": "Aldona, visit of 3 May", "who": "gran", "date": "3 May 2026"}
+        self.data["facts"] = [{"person": "great", "text": "A carpenter.", "source": "visit"}]
+        self.data["questions"] = [{"text": "Which tools did he have?", "about": "great", "ask": "gran"}]
+        text = self.page()
+        self.assertNotIn("Aldona", text)
+        self.assertIn("A relative, 3 May 2026", text)
+
+    def test_told_source_is_never_empty(self):
+        self.data["sources"]["visit"] = {"kind": "told", "who": "gran", "date": "3 May 2026"}
+        self.data["facts"] = [{"person": "great", "text": "A carpenter.", "source": "visit"}]
+        self.assertEqual(family.model(self.family())["people"]["great"]["facts"][0]["source"], "Aldona Old, 3 May 2026")
+
+    def test_comment_marks_do_not_empty_the_page(self):
+        self.data["facts"] = [{"person": "great", "text": "a <!-- b <script> c", "source": "own"}]
+        data = re.search(r'type="application/json">(.*?)</script>', self.page(), re.S).group(1)
+        self.assertNotIn("<", data)
+        self.assertIn("a <!-- b <script> c", json.dumps(json.loads(data)))
+
+    def test_relative_who_stands_alone_in_the_file_can_be_asked(self):
+        self.data["people"]["aunt"] = {"name": "Krystyna Old", "born": "1940", "years_from": ["own"]}
+        self.data["questions"] = [{"text": "What was your brother like?", "about": "great", "ask": "aunt"}]
+        bad, look = family.check(self.family())
+        self.assertEqual(bad, [])
+        self.assertTrue(any("side of the family" in line for line in look))
+
+    def test_rough_dates_are_doubtful_but_never_impossible(self):
+        self.data["people"]["great"].update(born="after 1935", died="after 1910")
+        bad, look = family.check(self.family())
+        self.assertEqual(bad, [])
+        self.assertTrue(any("does not fit" in line for line in look))
+        for text, ok in (("1915", True), ("19 May 1927", True), ("1927-05-19", True), ("19.05.1927", True), ("about 1915", False), ("1915?", False), ("", False)):
+            self.assertEqual(family.exact(text), ok, text)
+
+    def test_own_child_is_known(self):
+        self.data["people"]["kid"] = {"name": "Kim Test", "born": "2024", "years_from": ["own"]}
+        self.data["links"].append({"child": "kid", "parent": "me", "role": "mother", "sure": "known", "source": "own"})
+        self.assertEqual(family.check(self.family())[0], [])
+
+    def test_pictures_carry_nothing_hidden(self):
+        (Path(self.tmp.name) / "secret.txt").write_text("secret")
+        for name, mark, body in (("gps", b"\xe1", b"Exif\0\0 55.1"), ("caption", b"\xed", b"Photoshop 3.0\0 Aldona"), ("comment", b"\xfe", b"at Aldona's")):
+            (self.folder / f"pictures/{name}.jpg").write_bytes(JPEG[:2] + b"\xff" + mark + (len(body) + 2).to_bytes(2, "big") + body + JPEG[2:])
+        (self.folder / "pictures/film.jpg").write_bytes(JPEG + b"ftypmp42 a film behind the picture")
+        (self.folder / "pictures/second.jpg").write_bytes(JPEG + JPEG)
+        (self.folder / "pictures/note.jpg").write_text("not a picture")
+        for file, text in (("../secret.txt", "missing in the folder"), ("/etc/hosts", "missing in the folder"), ("pictures/gps.jpg", "hidden data"), ("pictures/note.jpg", "no JPEG"),
+                           ("pictures/caption.jpg", "hidden data"), ("pictures/comment.jpg", "hidden data"), ("pictures/film.jpg", "hidden data"), ("pictures/second.jpg", "hidden data")):
+            self.data["pictures"] = [{"file": file, "people": ["great"], "said_by": "gran"}]
+            self.wrong(text)
+
+    def test_cousins_who_married_are_judged_line_by_line(self):
+        self.data["people"]["shared"] = {"name": "Olga Shared", "born": "1890", "died": "1950", "years_from": ["own"]}
+        self.data["links"] += [{"child": "wmother", "parent": "shared", "role": "mother", "sure": "record", "source": "birth", "says": "daughter of Olga"},
+                               {"child": "great", "parent": "shared", "role": "mother", "sure": "told", "source": "c1#1"}]
+        m = family.model(self.family())
+        places = [int(n) for n, p in m["tree"].items() if p == "shared"]
+        self.assertEqual(sorted(n in m["pale"] for n in places), [False, True])
+
+    def test_visit_where_pictures_are_forbidden(self):
+        self.data["orders"] = {"o1": self.order(photos=False)}
+        text = family.visit(self.family(), "o1").read_text(encoding="utf-8")
+        self.assertIn("Own pictures are not allowed here", text)
+        self.assertNotIn("Photograph the cover", text)
+
+    # --- paper and next step ---
+    def test_sheets(self):
+        self.data["questions"] = [{"text": "Who <was> he?", "about": "great", "ask": "gran"}, {"text": "Done", "about": "great", "ask": "gran", "answer": "yes"}]
+        self.data["orders"] = {"o1": self.order(day="2027-01-12", bring=["ID"])}
+        text = family.sheet(self.family(), "gran").read_text(encoding="utf-8")
+        self.assertIn("Who &lt;was&gt; he?", text)
+        self.assertNotIn("Done", text)
+        self.assertIn("1/2/3", family.visit(self.family(), "o1").read_text(encoding="utf-8"))
+
+    def test_next_step_moves_on(self):
+        self.assertEqual(next(family.next_steps(self.family()))[0], "call")            # one line is waiting
+        self.put("calls/one/claims.json", [CLAIMS[0]])
+        skill, step = next(family.next_steps(self.family()))
+        self.assertEqual((skill, "birth certificate" in step), ("search", True))  # gran is alive
+        self.data["searches"] = [{"person": "gran", "result": "not searched"}]
+        self.assertIn("birth certificate", next(family.next_steps(self.family()))[1])
+        self.data["searches"] = [{"person": "gran", "result": "not found"}]
+        self.assertFalse([s for s in family.next_steps(self.family()) if s[0] == "archive"])  # no archive for the living
+        self.data["people"]["gran"]["died"] = "2020"
+        self.assertEqual(next(family.next_steps(self.family()))[0], "archive")
+        self.data["searches"][0]["result"] = "found"
+        self.assertIn("Read the record of Aldona Old that was found", next(family.next_steps(self.family()))[1])
+        self.data["searches"][0]["result"] = "not found"
+        for status in ("sent", "answered"):  # asked without a file number: not again
+            self.data["orders"] = {"o": self.order(status=status, person="gran", files=[], sent_files=[])}
+            self.assertFalse([s for s in family.next_steps(self.family()) if s[0] == "archive"])
+        steps = list(family.next_steps(self.family()))
+        self.assertEqual(steps[-1][0], "page")
+        self.data["links"] = [l for l in self.data["links"] if l["parent"] != "mum"]  # nobody knows the mother
+        self.assertNotEqual(next(family.next_steps(self.family()))[0], "start")
+        self.data["start"] = ""
+        self.assertEqual(next(family.next_steps(self.family()))[0], "start")
+
+    def test_every_word_can_be_translated(self):
+        self.link("gran").update(sure="likely", fits=["place", "age"], against="nothing found")
+        self.data["labels"] = {"fit_words": {"place": "vieta", "age": "amžius"}}
+        self.assertEqual(family.model(self.family())["people"]["great"]["fits"], "vieta, amžius")
+
+    def test_labels_have_every_word_the_page_uses(self):
+        page = (ROOT / "templates/family-page.html").read_text(encoding="utf-8")
+        self.assertEqual({k for k in re.findall(r"\bL\.(\w+)", page)} - set(family.LABELS), set())
+
+    # --- transcripts and strips ---
+    def test_compare_shows_the_differing_name(self):
+        rows = listen.compare(TRANSCRIPT, [{"start": 0, "end": 5, "text": "May I record this?"}, {"start": 60, "end": 66, "text": "My father was Bronis, he was a carpenter."}])
+        self.assertEqual([r["same"] for r in rows], [True, False])
+        self.assertEqual(rows[1]["second"], "My father was Bronis, he was a carpenter.")
+        rows = listen.compare(TRANSCRIPT, [{"start": 0, "end": 5, "text": "May I record this please?"}, TRANSCRIPT[1]])
+        self.assertEqual([r["same"] for r in rows], [False, True])
+        self.assertEqual(listen.compare(TRANSCRIPT, [])[0]["same"], False)
+
+    def test_transcript_made_by_a_phone(self):
+        (self.folder / "phone.txt").write_text("00:05 Hello\nand welcome\n[1:02:03] The end\n", encoding="utf-8")
+        listen.from_text(self.folder / "phone.txt", self.folder / "out.json")
+        rows = json.loads((self.folder / "out.json").read_text())
+        self.assertEqual([(r["start"], r["text"]) for r in rows], [(5, "Hello and welcome"), (3723, "The end")])
+
+    def test_other_kinds_of_transcripts(self):
+        for text, want in (("1\n00:00:05,000 --> 00:00:09,000\nHello\n\n2\n00:01:10,000 --> 00:01:12,000\n1948\n", [(5, "Hello"), (70, "1948")]),
+                           ("WEBVTT\n\n00:05.000 --> 00:09.000\nHello\n", [(5, "Hello")]),
+                           ("Speaker 1 00:05\nWe met at 10:30\nSpeaker 2 01:10\nYes\n", [(5, "Speaker 1: We met at 10:30"), (70, "Speaker 2: Yes")]),
+                           ("\ufeff(00:05) Hello\n", [(5, "Hello")]),
+                           ("Anna 00:05\nHello\nJan 00:20\n5:30 every day\nAnna 01:10\nYes\n", [(5, "Anna: Hello"), (20, "Jan: 5:30 every day"), (70, "Anna: Yes")])):
+            (self.folder / "t.txt").write_text(text, encoding="utf-8")
+            listen.from_text(self.folder / "t.txt", self.folder / "out.json")
+            self.assertEqual([(r["start"], r["text"]) for r in json.loads((self.folder / "out.json").read_text())], want)
+
+    def test_what_only_one_program_heard_keeps_its_minute(self):
+        second = [*TRANSCRIPT, {"start": 300, "end": 304, "text": "She was called Urte."}]
+        self.assertEqual(listen.compare(TRANSCRIPT, second)[-1], {"at": "05:00", "first": "", "second": "She was called Urte.", "same": False})
+        self.assertEqual(listen.compare([{"start": 0, "end": 1, "text": " "}], second)[0]["at"], "00:00")
+
+    def test_strips_cover_the_page_and_overlap(self):
+        cut = [b for _, b in strips.boxes(1000, 1200, 6, False)]
+        self.assertEqual((cut[0][1], cut[-1][3]), (0, 1200))
+        self.assertTrue(all(a[3] > b[1] for a, b in zip(cut, cut[1:])))
+        self.assertEqual(len(strips.boxes(1000, 1200, 6, True)), 12)
+
+    # --- what is in the repository ---
+    def test_example_is_in_order(self):
+        fam = family.Family(ROOT / "example")
+        self.assertTrue(fam.data["invented"])
+        self.assertEqual(family.check(fam)[0], [])
+
+
+if __name__ == "__main__":
+    unittest.main()
