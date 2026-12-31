@@ -633,7 +633,8 @@ class Names:
         self.surname, self.common = {}, {}  # quiet: "the Falk family" is no question. common: ancestors carry it too, so only ask
         for p in hidden:
             own, dad = (parts(fam.name(x)) for x in (p, fam.parents.get(p, {}).get("father", {}).get("parent", "")))
-            same = own and dad and alike(own[-1], dad[-1])  # the father's last word
+            # the father's last word, unless the first words are alike too: then "Александра" may be her first name, written last
+            same = own and dad and alike(own[-1], dad[-1]) and not (min(len(own), len(dad)) > 1 and alike(own[0], dad[0]))
             self.surname[fam.name(p)] = (own[-1], dad[-1]) if same and sum(alike(own[-1], e) for e in ends) > 2 else ()
             self.common[fam.name(p)] = bool(own) and (same or not dad) and any(n and alike(own[-1], n[-1]) for n in self.shown)
 

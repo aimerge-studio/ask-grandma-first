@@ -443,6 +443,13 @@ class Kit(unittest.TestCase):
         with self.assertRaises(family.Problem):  # a living person's full name still stops
             self.page(share=True)
 
+    def test_a_daughter_named_after_her_father_is_asked_about(self):
+        for pid, name in (("gran", "Иванова Александра"), ("great", "Иванов Александр"), ("wmother", "Смирнов Александр")):
+            self.data["people"][pid]["name"] = name
+        fam = self.family()
+        for text, kinds in (("Он жил у Александры.", {"maybe"}), ("Приехала Александра.", {"stop"})):
+            self.assertEqual({k for k, _, whom, _ in family.Names(fam, fam.hidden(True)).look(text) if whom == "Иванова Александра"}, kinds, text)
+
     def test_a_title_left_out_is_always_named(self):
         self.data["sources"]["birth"]["title"] = "Aldona's birth entry"
         for share in (True, False):
