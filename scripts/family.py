@@ -141,6 +141,36 @@ def exact(text):
     return bool(re.fullmatch(r"\d{4}|\d{4}-\d\d-\d\d|\d{1,2}[./]\d{1,2}[./]\d{4}|\d{1,2}\.? \w+ \d{4}", str(text or "").strip()))
 
 
+MONTHS = {name: n for n, names in enumerate(("jan january января", "feb february февраля", "mar march марта", "apr april апреля", "may мая", "jun june июня",
+          "jul july июля", "aug august августа", "sep sept september сентября", "oct october октября", "nov november ноября", "dec december декабря"), 1) for name in names.split()}
+
+
+def day_of(text):
+    """(year, month, day) of a date written as 19 May 1927, 1927-05-19 or 19.05.1927; None for everything else."""
+    t = str(text or "").strip().casefold()
+    if m := re.fullmatch(r"(\d{4})-(\d\d)-(\d\d)", t):
+        return int(m[1]), int(m[2]), int(m[3])
+    if m := re.fullmatch(r"(\d{1,2})([./])(\d{1,2})\2(\d{4})", t):
+        day, month = int(m[1]), int(m[3])
+        if m[2] == "/":
+            if day <= 12 and month <= 12 and day != month:
+                return None  # 3/4/1927: March or April? Never guessed
+            if month > 12:
+                day, month = month, day  # the month first, as in the US
+        return int(m[4]), month, day
+    m = re.fullmatch(r"(\d{1,2})\.? (\w+) (\d{4})", t)
+    return (int(m[3]), MONTHS[m[2]], int(m[1])) if m and m[2] in MONTHS else None
+
+
+def no_such_day(day):
+    try:
+        datetime.date(*day)
+    except ValueError:
+        y, month, d = day
+        return not ((month, d) == (2, 29) and y % 4 == 0 and y < 1940)  # the old calendar had a 29 February 1900
+    return False
+
+
 def words(text):
     return re.findall(r"\w+", str(text or "").casefold())
 
@@ -354,7 +384,9 @@ def check(fam):
                 judge(f"{what}: this does not fit, {gap} years between them. Somebody is missing in between, or it is another family.", *dates)
             elif gap < 16 or gap > (50 if role == "mother" else 70):
                 look.append(f"{what}: {gap} years between them. Possible, but look again.")
-        if b_child and d_parent and d_parent < b_child - (1 if role == "father" else 0):
+        born_on, died_on = day_of(dates[0]), day_of(people[p].get("died"))
+        too_late = role == "mother" and born_on and died_on and died_on < born_on
+        if b_child and d_parent and (d_parent < b_child - (1 if role == "father" else 0) or too_late):
             judge(f"{what}: died {people[p]['died']}, before the child was born ({people[c]['born']}).", people[c]["born"], people[p]["died"])
     for pid in people:
         if pid in fam.ancestors(pid):
@@ -365,13 +397,30 @@ def check(fam):
         if p.get("born") or p.get("died"):
             for ref in p.get("years_from") or [None]:
                 source_ok(ref, f"The years of {p.get('name')}")
+        for text in (p.get("born"), p.get("died")):
+            day = day_of(text)
+            if day and no_such_day(day):
+                bad.append(f"{p.get('name')}: there is no such day as “{text}”.")
+            if (year(text) or 0) > THIS_YEAR or (day and day > datetime.date.today().timetuple()[:3]):
+                judge(f"{p.get('name')}: “{text}” lies in the future.", text)
         b, x = year(p.get("born")), year(p.get("died"))
-        if b and x and x < b:
+        born_on, died_on = day_of(p.get("born")), day_of(p.get("died"))
+        if (b and x and x < b) or (born_on and died_on and died_on < born_on):
             judge(f"{p['name']}: died before being born.", p["born"], p["died"])
         if b and x and x - b > 105:
             look.append(f"{p.get('name')}: {x - b} years old. Possible, but look again.")
         if p.get("died") and "living" not in p and fam.living(pid):
             look.append(f"{p['name']}: “{p['died']}” is not clearly the year of a death, so this person still counts as living. If the death is certain, add \"living\": false.")
+
+    named = {}
+    for pid, p in people.items():
+        if year(p.get("born")):
+            named.setdefault(plain(p["name"]), []).append((year(p["born"]), pid))
+    for rows in named.values():
+        rows.sort()
+        for (b, pid), (later, _) in zip(rows, rows[1:]):
+            if later - b <= 1:
+                look.append(f"{fam.name(pid)} ({b}) stands twice in the file. One person or two? Compare parents and place before you go on.")
 
     # Calls: only words that were really said
     for cid, claims in fam.claims.items():

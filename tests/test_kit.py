@@ -133,6 +133,29 @@ class Kit(unittest.TestCase):
         self.data["people"]["great"]["born"] = "1933"
         self.wrong("does not fit, only 5 years")
 
+    def test_dates_that_cannot_be(self):
+        great = self.data["people"]["great"]
+        for born in ("31 February 1915", "31.04.1915", "1915-13-01", "31 апреля 1915"):
+            great["born"] = born
+            self.wrong("there is no such day")
+        for born in ("29 February 1900", "3/4/1915", "4/30/1915", "about 31 February 1915"):  # the old calendar; day or month first
+            great["born"] = born
+            self.assertEqual(family.check(self.family())[0], [], born)
+        great.update(born="12 May 1915", died="3 February 1915")
+        self.wrong("died before being born")
+        great.update(born="1915", died="1 May 2098")
+        self.wrong("lies in the future")
+        great["died"] = "1990"
+        self.data["people"]["dad"]["born"] = "12 May 1970"
+        self.data["people"]["gran"]["died"] = "3 February 1970"
+        self.wrong("before the child was born")
+
+    def test_the_same_person_twice(self):
+        self.data["people"]["again"] = {"name": "Bronius Óld", "born": "1916", "years_from": ["own"]}
+        self.assertTrue(any("One person or two?" in line for line in family.check(self.family())[1]))
+        self.data["people"]["again"]["born"] = "1950"  # a grandson with the same name
+        self.assertFalse(any("One person or two?" in line for line in family.check(self.family())[1]))
+
     def test_circle(self):
         self.data["links"].append({"child": "great", "parent": "me", "role": "father", "sure": "told", "source": "c1#1"})
         self.wrong("their own ancestor")
