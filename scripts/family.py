@@ -643,7 +643,7 @@ class Names:
             return [plain(w) for w in WORD.findall(unicodedata.normalize("NFC", name)) if len(w) > 1 and w[0].isupper()]
         self.other = {fam.name(p): [w for w in self.other_words(fam.name(p)) if w[0] >= OTHER_SCRIPT and len(w) > 1] for p in hidden}
         self.other_shown = {w for p in fam.people if p not in hidden for w in self.other_words(fam.name(p))}
-        self.hidden = {fam.name(p): parts(fam.name(p)) for p in hidden}
+        self.hidden = {fam.name(p): parts(fam.name(p)) for p in fam.people if p in hidden}  # file order: the same questions every run
         # a note in a name, "Domicele Girule (mother of Aldona)", does not make Aldona a name of the dead
         self.shown = [parts(re.split(r"[(\[,]", fam.name(p))[0]) for p in fam.people if p not in hidden]
         ends = [n[-1] for n in [*self.hidden.values(), *self.shown] if n]
@@ -711,7 +711,7 @@ class Names:
                     continue
                 hit = True
                 if any(x.startswith(c) for c in initials for x in name if not form_of(word, x)):
-                    note("maybe", m[0], full, m)
+                    note("maybe", " ".join([*beside.split(), m[0]]), full, m)
                 if whole_shown and not any(pair(name, word, x) for x in sides):
                     continue  # with its neighbour this is an ancestor's full name, and not this person's
                 only_family = self.common[full] and form_of(word, name[-1])

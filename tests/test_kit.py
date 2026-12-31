@@ -464,7 +464,9 @@ class Kit(unittest.TestCase):
         self.the_ivanovs()
         self.data["people"]["anna"] = {"name": "Анна Иванова", "born": "1912", "died": "1980", "years_from": ["own"]}  # "Иванова" alone is now quiet
         fam = self.family()
-        ask = lambda text: {whom for _, _, whom, _ in family.Names(fam, fam.hidden(True)).look(text) if whom}
+        look = lambda text: family.Names(fam, fam.hidden(True)).look(text)
+        ask = lambda text: {whom for _, _, whom, _ in look(text) if whom}
+        self.assertIn(("maybe", "О. Иванова", "Ольга Иванова", "Иванова живёт в Омске."), look("О. Иванова живёт в Омске."))
         for text in ("О. Иванова живёт в Омске.", "Живёт у О. П. Ивановой.", "Иванова О. живёт в Омске."):
             self.assertIn("Ольга Иванова", ask(text), text)
         self.assertEqual(ask("П. Иванов был мельником."), {"Дмитрий Иванов"})  # the surname alone: no living П.
