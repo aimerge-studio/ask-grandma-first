@@ -180,6 +180,17 @@ def days_in(text):
     return out
 
 
+def birth_date_in(born, text):
+    """The hidden person's birth date as it stands in the text, or None."""
+    written = days_in(text)
+    for day in days_in(born):
+        if day in written:
+            return written[day]
+    own = " ".join(str(born).casefold().split())  # a date nobody taught the program ("19 maja 1938") is found word for word
+    if re.search(r"(?<!\d)\d{1,2}(?!\d)", own) and re.search(rf"(?<!\d){re.escape(own)}(?!\d)", " ".join(text.casefold().split())):
+        return str(born)
+
+
 def no_such_day(day):
     try:
         datetime.date(*day)
@@ -871,10 +882,9 @@ def names_on(fam, m, share):
     names, texts = Names(fam, fam.hidden(share)), list(all_texts({**m, "labels": fam.data.get("labels", {})}))
     everyday = {plain(w) for t in all_texts(fam.labels) for w in WORD.findall(t)} | {plain(w) for t in texts for w in WORD.findall(t) if w[0].islower()}
     out, seen = {k: [] for k in ("stop", "maybe", "name", "word")}, set()
-    born = [(fam.name(p), days_in(fam.people[p].get("born"))) for p in fam.hidden(share)]
+    born = [(fam.name(p), fam.people[p].get("born", "")) for p in fam.hidden(share)]
     for t in dict.fromkeys(texts):
-        written = days_in(t)
-        out["stop"] += [f"“{t[:80]}” has {written[day]}, the birth date of {who}" for who, days in born for day in days.keys() & written.keys()]
+        out["stop"] += [f"“{t[:80]}” has {date}, the birth date of {who}" for who, text in born if (date := birth_date_in(text, t))]
         for kind, what, whom, sentence in names.look(t):
             if kind in ("word", "close") and all(plain(w) in everyday for w in WORD.findall(what)):
                 continue

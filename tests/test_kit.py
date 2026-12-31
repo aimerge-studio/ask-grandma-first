@@ -380,6 +380,16 @@ class Kit(unittest.TestCase):
         fam = self.family()
         self.assertTrue(family.names_on(fam, family.without_ids(family.model(fam, True)), True)["name"][0].endswith("Vytenis aus der Mühle.”"))
 
+    def test_a_birth_date_the_program_cannot_read_is_found_word_for_word(self):
+        for born in ("1938 m. gegužės 19 d.", "19 maja 1938"):
+            self.data["people"]["gran"]["born"] = born
+            self.data["sources"]["birth"]["title"] = f"Įrašas, {born}"
+            with self.assertRaises(family.Problem, msg=born):
+                self.page(share=True)
+        for born, text in (("1938 m.", "Nuo 1938 m. kaime"), ("9 maja 1938", "19 maja 1938")):  # a year alone, another day
+            self.data["people"]["gran"]["born"], self.data["sources"]["birth"]["title"] = born, text
+            self.page(share=True)
+
     def test_after_a_stop_the_old_shared_file_is_named(self):
         self.family()
         runs = ((["page", str(self.folder), "--share"], "Family page to share.html"), (["gedcom", str(self.folder)], "Family tree to share.ged"))
