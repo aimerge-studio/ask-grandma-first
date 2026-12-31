@@ -262,6 +262,8 @@ class Family:
         if exact(text) or depth > 30:
             return own[0] if own else None
         kids = [y for y in (self.born_by(c, depth + 1) for c in self.children.get(pid, [])) if y]
+        if re.search(r"(?i)\b(after|since|later|nach|po|après|после|позже|кейін|кийин)\b|>|\+", text):
+            own = []  # "after 1900" sets no latest year
         latest = [y + 10 for y in own[-1:] and [max(own)]] + [min(kids) - 15 for _ in kids[:1]]  # "about 1915" may be 1920, "1912 or 1950" may be 1950
         return min(latest) if latest else None
 

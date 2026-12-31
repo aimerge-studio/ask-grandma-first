@@ -291,6 +291,12 @@ class Kit(unittest.TestCase):
     def leaks(self, text, living):
         return "stop" in self.kinds(text, living)
 
+    def test_born_after_a_year_may_be_alive(self):
+        for born, alive in (("after 1900", True), ("после 1900", True), ("1900 or later", True), ("about 1900", False), ("before 1900", False)):
+            self.data["people"]["other"] = {"name": "Zita Probe", "born": born, "years_from": ["own"]}
+            self.data["links"] = [l for l in self.data["links"] if l["parent"] != "other"]
+            self.assertEqual(self.family().living("other"), alive, born)
+
     def test_no_year_is_no_death(self):
         for died in ("unknown", "?", "still alive"):
             self.data["people"]["gran"]["died"] = died
