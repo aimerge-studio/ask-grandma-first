@@ -298,7 +298,7 @@ class Kit(unittest.TestCase):
             self.assertEqual(self.family().living("other"), alive, born)
 
     def test_no_year_is_no_death(self):
-        for died in ("unknown", "?", "still alive"):
+        for died in ("unknown", "?", "still alive", "тірі 2020", "тирүү 2020", "здравствует в 2020"):
             self.data["people"]["gran"]["died"] = died
             self.assertTrue(self.family().living("gran"))
             self.assertTrue(any("still counts as living" in line for line in family.check(self.family())[1]))

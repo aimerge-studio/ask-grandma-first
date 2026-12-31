@@ -135,7 +135,7 @@ def year(text):
 
 def dead_since(text):
     """Is this the year of a death? "unknown" and "alive in 2024" are not."""
-    return bool(year(text)) and len(words(text)) <= 5 and not re.search(r"(?i)\b(alive|liv|still|leb|gyv|żyj|жив)", text)
+    return bool(year(text)) and len(words(text)) <= 5 and not re.search(r"(?i)\b(alive|liv|still|leb|gyv|żyj|жив|здравств|тірі|тирүү)", text)
 
 
 def exact(text):
