@@ -5,6 +5,7 @@
   family.py check FOLDER           find mistakes before anybody sees them
   family.py next FOLDER            say the one next step
   family.py page FOLDER [--share]  build the family page (--share: without living people)
+  family.py gedcom FOLDER [--own]  a file for other genealogy programs, without living people (--own: as on your page)
   family.py sheet FOLDER PERSON    print the questions for one relative
   family.py visit FOLDER ORDER     print the one-page sheet for a day at an archive
   family.py sent FOLDER ORDER      an order went out: from now on its file list is fixed
@@ -824,10 +825,8 @@ def names_on(fam, m, share):
     return {k: list(dict.fromkeys(v)) for k, v in out.items()}
 
 
-def write_page(fam, share=False):
-    m = without_ids(model(fam, share))
-    left_out = m.pop("left_out")
-    found = names_on(fam, m, share)  # numbers instead of ids by now: an id is often a first name
+def say_names(found, share, left_out=()):
+    """Stops a version for sharing that names a living person, and lists what only a person can judge."""
     if share and found["stop"]:
         raise Problem("\n".join(f"PUT RIGHT: {line}, who may be living or is marked as private. Write it without the name, or add \"share\": false to it. If the word is no name here, take another word (farmer instead of Bauer)." for line in found["stop"]))
     for line in found["stop"]:
@@ -838,6 +837,12 @@ def write_page(fam, share=False):
         if found["maybe"] or found["name"]:
             print("READ THESE: is one of them a living person?", *found["maybe"], *found["name"], sep="\n- ")
         print("Other words with a capital letter:", ", ".join(found["word"]) or "none")
+
+
+def write_page(fam, share=False):
+    m = without_ids(model(fam, share))
+    left_out = m.pop("left_out")
+    say_names(names_on(fam, m, share), share, left_out)  # numbers instead of ids by now: an id is often a first name
     text = (KIT / "templates" / "family-page.html").read_text(encoding="utf-8")
     data = json.dumps(m, ensure_ascii=False).replace("<", "\\u003c")
     text = text.replace("__LANG__", html.escape(m["language"], quote=True)).replace("__TITLE__", html.escape(m["title"])).replace("__DATA__", data)
@@ -848,6 +853,100 @@ def write_page(fam, share=False):
         backup.mkdir(exist_ok=True)
         shutil.copy2(fam.folder / "family.json", backup / f"family {datetime.datetime.now():%Y-%m-%d %H%M}.json")
     return out
+
+
+# ---------- GEDCOM: a file for other genealogy programs ----------
+
+GED_MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
+ROUGH = {"": "", "about": "ABT ", "abt": "ABT ", "circa": "ABT ", "ca.": "ABT ", "around": "ABT ", "около": "ABT ", "примерно": "ABT ",
+         "after": "AFT ", "после": "AFT ", "before": "BEF ", "до": "BEF "}
+
+
+def ged_date(text):
+    """The date as GEDCOM writes it. What can't be read stays in the family's own words: no precision is invented."""
+    day = day_of(text)
+    if day and not no_such_day(day):
+        return f"{day[2]} {GED_MONTHS[day[1] - 1]} {day[0]}"
+    said = str(text).strip().casefold()
+    m = re.fullmatch(r"(?:(\S+) )?(\d{4})( ?\?)?", said)
+    if m and (m[1] or "") in ROUGH:
+        return (ROUGH[m[1] or ""] or ("ABT " if m[3] else "")) + m[2]
+    m = re.fullmatch(r"(?:between|между) (\d{4}) (?:and|и) (\d{4})", said)
+    return f"BET {m[1]} AND {m[2]}" if m else f"({str(text).strip()})"
+
+
+def ged_name(name):
+    """shortcut: the last word is the surname, or all from the first small word on ("Jan de Vries"). A name with the surname first has to be swapped in the other program."""
+    parts = name.replace("/", " ").split()
+    if len(parts) < 2:
+        return " ".join(parts)
+    cut = next((i for i in range(1, len(parts)) if parts[i][0].islower()), len(parts) - 1)
+    return f"{' '.join(parts[:cut])} /{' '.join(parts[cut:])}/"
+
+
+def ged_lines(level, tag, text):
+    """One value as GEDCOM lines: a new line is CONT, a long one goes on as CONC, cut inside a word so that no space gets lost."""
+    out = []
+    for i, line in enumerate(str(text).splitlines() or [""]):
+        head = f"{level} {tag}" if not i else f"{level + 1} CONT"
+        while len(line) > 100:  # 255 is the limit, and every @ is written twice
+            cut = 100
+            while cut > 1 and " " in line[cut - 1:cut + 1]:
+                cut -= 1
+            out.append(f"{head} {line[:cut]}")
+            head, line = f"{level + 1} CONC", line[cut:]
+        out.append(f"{head} {line}")
+    return [x.replace("@", "@@") for x in out]
+
+
+def write_gedcom(fam, share=True):
+    """One .ged file. Who is hidden, and what is left out, is decided by model(), exactly as for the page."""
+    m = model(fam, share)
+    L, cards = m["labels"], m["people"]
+    boxes = set(m["tree"].values())  # a hidden person is in the file only where the page shows a box for them
+    ids = {p: f"@I{i}@" for i, p in enumerate((p for p in cards if p in boxes or not cards[p].get("hidden")), 1)}
+    families, sex, texts = {}, {}, []  # texts: every word of the family that goes into the file, for the search for living people
+    for child, links in fam.parents.items():
+        parents = {role: link for role, link in links.items() if link["parent"] in ids}
+        if child not in ids or not parents:
+            continue
+        key = tuple(parents.get(role, {}).get("parent") for role in ("father", "mother"))
+        kids, notes = families.setdefault(key, ([], []))
+        kids.append(child)
+        for role, link in parents.items():
+            sex[link["parent"]] = "M" if role == "father" else "F"
+            note = f"{cards[link['parent']]['name']}: {L[link['sure']]}"
+            if note not in notes:
+                notes.append(note)
+                texts.append(note)
+    family_ids = {key: f"@F{i}@" for i, key in enumerate(families, 1)}
+    out = ["0 HEAD", "1 SOUR ASKGRANDMAFIRST", "2 NAME Ask Grandma First", "1 SUBM @U1@", "1 GEDC", "2 VERS 5.5.1", "2 FORM LINEAGE-LINKED", "1 CHAR UTF-8",
+           *(ged_lines(1, "NOTE", L["invented"]) if m["invented"] else []), "0 @U1@ SUBM", "1 NAME Family"]
+    for pid, xref in ids.items():
+        card, p = cards[pid], fam.people[pid]
+        hidden = card.get("hidden")
+        out += [f"0 {xref} INDI", f"1 NAME {card['name'] if hidden else ged_name(card['name'])}", *([f"1 SEX {sex[pid]}"] if pid in sex else [])]
+        if not hidden:
+            texts.append(p["name"])
+            if p.get("born"):
+                out += ["1 BIRT", *ged_lines(2, "DATE", ged_date(p["born"]))]
+                texts.append(p["born"])
+            if not fam.living(pid):  # without DEAT another program takes them for living
+                out += ["1 DEAT", *ged_lines(2, "DATE", ged_date(p["died"]))] if p.get("died") else ["1 DEAT Y"]
+                texts.append(p.get("died", ""))
+            notes = [f"{L['why']}: {w}" for w in card.get("why", [])] + [f"{L[k]}: {card[k]}" for k in ("fits", "against") if card.get(k)]
+            notes += [f"{f['text']} ({f['source']})" for f in card.get("facts", [])]
+            texts += notes
+            out += [line for note in notes for line in ged_lines(1, "NOTE", note)]
+        out += [f"1 FAMS {family_ids[key]}" for key in families if pid in key]
+        out += [f"1 FAMC {family_ids[key]}" for key, (kids, _) in families.items() if pid in kids]
+    for key, (kids, notes) in families.items():
+        out += [f"0 {family_ids[key]} FAM", *(f"1 {tag} {ids[p]}" for tag, p in zip(("HUSB", "WIFE"), key) if p), *(f"1 CHIL {ids[c]}" for c in kids)]
+        out += [line for note in notes for line in ged_lines(1, "NOTE", note)]
+    say_names(names_on(fam, {"gedcom": texts}, share), share)  # stops before anything is written
+    path = fam.folder / ("Family tree to share.ged" if share else "Family tree.ged")
+    path.write_text("\n".join([*out, "0 TRLR"]) + "\n", encoding="utf-8")
+    return path
 
 
 # ---------- paper: question sheet and visit sheet ----------
@@ -991,7 +1090,7 @@ def checked(fam):
 
 
 def main(args):
-    if len(args) < 2 or args[0] not in ("new", "check", "next", "page", "sheet", "visit", "sent"):
+    if len(args) < 2 or args[0] not in ("new", "check", "next", "page", "gedcom", "sheet", "visit", "sent"):
         print(__doc__)
         return 2
     command, folder, rest = args[0], args[1], args[2:]
@@ -1015,6 +1114,12 @@ def main(args):
     if command == "page":
         checked(fam)
         print("Built", write_page(fam, "--share" in rest))
+        return 0
+    if command == "gedcom":
+        checked(fam)
+        share = "--own" not in rest
+        print("Built", write_gedcom(fam, share))
+        print("Nobody who may be alive is named in it. Read it once yourself before you send it." if share else "This copy names the living people who said yes. Keep it at home.")
         return 0
     if not rest:
         raise Problem("Say for whom or for which order.")

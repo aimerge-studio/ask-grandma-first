@@ -2,6 +2,7 @@
 import copy
 import json
 import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -540,6 +541,66 @@ class Kit(unittest.TestCase):
         page = (ROOT / "templates/family-page.html").read_text(encoding="utf-8")  # once printed a tree without a single name
         narrow = [rule for rule in re.findall(r"@media([^{]*)\{", page) if "max-width" in rule]
         self.assertTrue(narrow and all("screen" in rule for rule in narrow), narrow)
+
+    # --- the file for other programs ---
+    def ged(self, share=True):
+        return family.write_gedcom(self.family(), share).read_text(encoding="utf-8")
+
+    def test_gedcom_has_no_living_person_unless_asked(self):
+        for old, new in (("me", "tina"), ("dad", "udo"), ("gran", "aldona")):  # ids are often first names
+            self.data = json.loads(json.dumps(self.data).replace(f'"{old}"', f'"{new}"'))
+        text = self.ged()
+        for word in ("tina", "udo", "vera", "aldona", "2000", "1970", "1972", "1938"):
+            self.assertNotIn(word, text.casefold())
+        self.assertIn("1 NAME Living\n", text)
+        self.assertIn("1 NAME Bronius /Old/\n1 SEX M\n1 BIRT\n2 DATE 1915\n1 DEAT\n2 DATE 1990\n", text)
+        self.assertEqual(family.main(["gedcom", str(self.folder)]), 0)  # the command shares nothing living by default
+        self.assertFalse((self.folder / "Family tree.ged").exists())
+        own = self.ged(share=False)
+        self.assertIn("Aldona /Old/", own)  # said yes
+        self.assertNotIn("Udo", own)        # did not
+
+    def test_gedcom_stops_when_a_text_names_the_living(self):
+        good = copy.deepcopy(self.data)
+        for change in (lambda d: d.update(facts=[{"person": "great", "text": "He carried Aldona.", "source": "own"}]),
+                       lambda d: d["people"]["great"].update(born="1915, like Aldonas aunt")):
+            self.data = copy.deepcopy(good)
+            change(self.data)
+            with self.assertRaises(family.Problem):
+                self.ged()
+            self.assertFalse(list(self.folder.glob("*.ged")))
+
+    def test_gedcom_links_fit_together(self):
+        shutil.copytree(ROOT / "example", Path(self.tmp.name) / "example")
+        fam = family.Family(Path(self.tmp.name) / "example")
+        back = {"FAMC": ("CHIL",), "FAMS": ("HUSB", "WIFE"), "CHIL": ("FAMC",), "HUSB": ("FAMS",), "WIFE": ("FAMS",)}
+        for share in (True, False):
+            records = {}
+            for line in family.write_gedcom(fam, share).read_text(encoding="utf-8").splitlines():
+                level, rest = line.split(" ", 1)
+                if level == "0":
+                    current = records.setdefault(rest.split()[0], [])
+                elif level == "1":
+                    current.append(rest)
+            links = [(name, *row.split(" ")) for name, rows in records.items() for row in rows if row.split(" ")[0] in back]
+            self.assertGreater(len(links), 40)
+            for name, tag, other in links:
+                self.assertTrue(any(f"{b} {name}" in records[other] for b in back[tag]), (name, tag, other))
+
+    def test_gedcom_dates_invent_nothing(self):
+        for text, want in (("1915", "1915"), ("19 May 1927", "19 MAY 1927"), ("19.05.1927", "19 MAY 1927"), ("19 мая 1927", "19 MAY 1927"), ("about 1915", "ABT 1915"),
+                           ("около 1915", "ABT 1915"), ("1915?", "ABT 1915"), ("after 1910", "AFT 1910"), ("before 1910", "BEF 1910"), ("between 1910 and 1950", "BET 1910 AND 1950"),
+                           ("1912 or 1950", "(1912 or 1950)"), ("3/4/1927", "(3/4/1927)"), ("31 February 1915", "(31 February 1915)")):
+            self.assertEqual(family.ged_date(text), want, text)
+
+    def test_gedcom_names_and_long_lines(self):
+        for name, want in (("Jan de Vries", "Jan /de Vries/"), ("Anna Maria Falk", "Anna Maria /Falk/"), ("Aldona", "Aldona")):
+            self.assertEqual(family.ged_name(name), want)
+        text = "He kept bees @ home. " * 30 + "\nAnd a goat."
+        lines = family.ged_lines(1, "NOTE", text)
+        self.assertTrue(all(len(line) <= 255 for line in lines))
+        back = "".join(("\n" if " CONT " in line else "") + line.split(" ", 2)[2] for line in lines)
+        self.assertEqual(back.replace("@@", "@"), text)
 
     # --- transcripts and strips ---
     def test_compare_shows_the_differing_name(self):

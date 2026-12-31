@@ -44,4 +44,4 @@ python3 "KIT/scripts/family.py" check "FOLDER"
 
 `KIT` is the folder that holds `skills`, `scripts` and `docs`; the skill you came from names it. `FOLDER` is the family folder.
 
-The other commands are `new`, `next`, `page`, `page … --share`, `sheet`, `visit` and `sent`. The file they all use is explained in `docs/family-file.md`. You edit `family.json` yourself, then run `check`. It stops on mistakes: put them right in the content, never by weakening a label or deleting the source.
+The other commands are `new`, `next`, `page`, `page … --share`, `gedcom` (a file for other genealogy programs), `sheet`, `visit` and `sent`. The file they all use is explained in `docs/family-file.md`. You edit `family.json` yourself, then run `check`. It stops on mistakes: put them right in the content, never by weakening a label or deleting the source.
