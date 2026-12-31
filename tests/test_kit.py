@@ -459,6 +459,11 @@ class Kit(unittest.TestCase):
         fam = self.family()
         for text, kinds in (("Он жил у Александры.", {"maybe"}), ("Приехала Александра.", {"stop"})):
             self.assertEqual({k for k, _, whom, _ in family.Names(fam, fam.hidden(True)).look(text) if whom == "Иванова Александра"}, kinds, text)
+        for name in ("Александра", "Валентина", "Евгения"):  # "Александры Ивановой" is also a form of her dead father's full name
+            self.data["people"]["gran"]["name"], self.data["people"]["great"]["name"] = f"{name} Иванова", f"{name[:-1] + ('й' if name[-1] == 'я' else '')} Иванов"
+            fam = self.family()
+            text = f"Он жил у {name[:-1] + ('и' if name[-1] == 'я' else 'ы')} Ивановой в Омске."
+            self.assertIn(f"{name} Иванова", {whom for _, _, whom, _ in family.Names(fam, fam.hidden(True)).look(text)}, text)
 
     def test_an_initial_and_a_surname_are_asked_about(self):
         self.the_ivanovs()

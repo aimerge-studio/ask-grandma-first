@@ -721,7 +721,7 @@ class Names:
                     note("maybe" if only_family else "stop", m[0], full, m)
                 elif not known_shown:
                     note("maybe" if begins or only_family else "stop", m[0], full, m)
-                elif not whole_shown and not any(form_of(word, x) for x in self.surname[full]):
+                elif any(pair(name, word, x) for x in sides) or (not whole_shown and not any(form_of(word, x) for x in self.surname[full])):  # both full names fit: ask
                     note("maybe", m[0], full, m)
             kin = i > 0 and any(form_of(plain(tokens[i - 1][0]), k) for k in KIN)
             run.append((m, not hit and not known_shown, kin, i > 0 and plain(tokens[i - 1][0]) in NEW_NAME))
