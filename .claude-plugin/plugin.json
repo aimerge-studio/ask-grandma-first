@@ -1,7 +1,7 @@
 {
   "name": "ask-grandma-first",
   "displayName": "Ask Grandma First",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Research your family step by step: call a grandparent, check what was said, find records, go to an archive, and end with one clear family page.",
   "author": { "name": "aimerge-studio", "url": "https://github.com/aimerge-studio" },
   "homepage": "https://github.com/aimerge-studio/ask-grandma-first",
