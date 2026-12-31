@@ -33,7 +33,7 @@ Then ask one yes or no question: may the living people they named stand on their
 
 1. Suggest `Our family` in their Documents folder, and make it with `family.py new`. If it says that this is a code folder, choose another place. If the Documents folder is copied to a cloud (iCloud, OneDrive), say so in one sentence.
 2. Fill in `family.json` as described in `${CLAUDE_PLUGIN_ROOT}/docs/family-file.md`. Steps to parents and grandparents are `known`, with the source `own`, and so are the years (`years_from`: `["own"]`). Older people from question 3 are `told`: make a source of the kind `told` with the person's own id in `who` and today's date. Put the relatives from question 4 into `can_ask`, the oldest and the frailest first. Papers from question 5 that you have not read yet become `questions` for the relative who has them, or for the person's own id.
-3. If the family does not read English, translate all `labels`. The list is `LABELS` at the top of `scripts/family.py`. Keep the parts in curly brackets.
+3. For Russian the words of the page are ready: set `language` to `ru` and leave `labels` empty. For any other language but English translate all `labels`. The list is `LABELS` at the top of `scripts/family.py`. Keep the parts in curly brackets.
 4. Run `check`, then `page`, and open the page for them (`open` on a Mac, `start` on Windows, `xdg-open` on Linux).
 5. Say how many of the ancestors are on it. Many "?" are normal: that is the map of what comes next.
 6. Run `next` and offer that one step.

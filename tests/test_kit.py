@@ -533,6 +533,27 @@ class Kit(unittest.TestCase):
         self.data["labels"] = {"fit_words": {"place": "vieta", "age": "amžius"}}
         self.assertEqual(family.model(self.family())["people"]["great"]["fits"], "vieta, amžius")
 
+    def test_ready_russian_labels_are_complete(self):
+        russian = json.loads((ROOT / "templates/labels.ru.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(russian), set(family.LABELS))
+        for key, english in family.LABELS.items():
+            self.assertEqual(type(russian[key]), type(english), key)
+            self.assertEqual(sorted(re.findall(r"\{\w+\}", str(russian[key]))), sorted(re.findall(r"\{\w+\}", str(english))), key)
+            if not isinstance(english, str):
+                self.assertEqual(len(russian[key]), len(english), key)
+        self.assertEqual(set(russian["fit_words"]), family.FITS)
+
+    def test_russian_page_and_sheet_need_no_translating(self):
+        self.data.update(language="ru", labels={"tree": "Наше дерево"})  # the family's own word wins
+        self.data["questions"] = [{"text": "Кем он был?", "about": "great", "ask": "gran"}]
+        m = family.model(self.family())
+        self.assertEqual((m["labels"]["people"], m["labels"]["tree"]), ("Люди", "Наше дерево"))
+        self.assertEqual(m["people"]["me"]["years"], "род. 2000")
+        self.assertIn("Вопросы для беседы: Aldona Old", family.sheet(self.family(), "gran").read_text(encoding="utf-8"))
+        self.page(share=True)  # no built-in word is taken for a living person
+        self.data.update(language="../../ru", labels={})
+        self.assertEqual(family.model(self.family())["labels"]["people"], "People")
+
     def test_labels_have_every_word_the_page_uses(self):
         page = (ROOT / "templates/family-page.html").read_text(encoding="utf-8")
         self.assertEqual({k for k in re.findall(r"\bL\.(\w+)", page)} - set(family.LABELS), set())

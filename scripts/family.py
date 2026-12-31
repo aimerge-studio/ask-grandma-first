@@ -193,7 +193,9 @@ class Family:
         self.sources = d.get("sources", {})
         self.calls = d.get("calls", {})
         self.start = d.get("start", "")
-        self.labels = {**LABELS, **d.get("labels", {})}
+        code = d.get("language", "").split("-")[0].lower()
+        ready = KIT / "templates" / f"labels.{code}.json"
+        self.labels = {**LABELS, **(load(ready) if re.fullmatch("[a-z]{2}", code) and ready.is_file() else {}), **d.get("labels", {})}
         self.parents, self.children = {}, {}
         for link in self.links:
             self.parents.setdefault(link.get("child"), {}).setdefault(link.get("role"), link)

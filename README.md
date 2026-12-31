@@ -26,6 +26,8 @@ If it says that it does not know `--marketplace`, run `claude update` first.
 
 **3. Answer five short questions.** "I don't know" is a good answer. After that you see your first family page, and Claude tells you the one next step. Next week you write "Go on with my family", and it knows where you stopped.
 
+Write in your own language. The family page and the question sheet are ready in English and Russian; for any other language Claude translates them.
+
 ## What happens then
 
 1. **You call the oldest relative.** You get a sheet with at most twelve questions, in large print, about their own side of the family.

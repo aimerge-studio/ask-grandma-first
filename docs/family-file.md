@@ -19,7 +19,7 @@ One file holds the whole family. `example/family.json` is a complete one, with a
 | `calls` | `"id": {"with", "date", "folder"}` |
 | `searches` | `{"person", "what", "where", "years", "date", "result", "note"}`. `result`: found (a record that names the parents), not found, not searched. `person` is the child whose parents you are looking for |
 | `orders` | letters and visits, see below |
-| `labels` | every word of the page, when the family does not read English. The list is `LABELS` at the top of `scripts/family.py`; in `fit_words` only the right side is translated |
+| `labels` | every word of the page, when the family does not read English or Russian (Russian is ready: `"language": "ru"`, see `templates/labels.ru.json`). The list is `LABELS` at the top of `scripts/family.py`; in `fit_words` only the right side is translated |
 
 `"share": false` keeps a person, step, fact, story, place, picture or source out of the version for sharing. That version also leaves out every living person, everything they said word for word, and each story and place that belongs only to living people.
 
