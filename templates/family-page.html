@@ -21,9 +21,10 @@ p{margin:0 0 12px;overflow-wrap:anywhere}a{color:inherit}.soft{color:var(--soft)
 .rows a,.rows div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line);text-decoration:none}.rows a:hover span:first-child{text-decoration:underline}
 .page{max-width:720px}.item{padding:0 0 22px;margin:0 0 22px;border-bottom:1px solid var(--line)}
 #list{display:none}
-@media(max-width:760px){header{padding:12px 16px 0}nav{gap:13px;font-size:15px;overflow-x:auto;width:100%}.note{margin:0 0 10px}main{padding:16px 16px 48px}#tree{display:block}#fan .nm,#fan .yr{display:none}#list{display:block}
+@media screen and (max-width:760px){header{padding:12px 16px 0}nav{gap:13px;font-size:15px;overflow-x:auto;width:100%}.note{margin:0 0 10px}main{padding:16px 16px 48px}#tree{display:block}#fan .nm,#fan .yr{display:none}#list{display:block}
  #card{position:fixed;left:0;right:0;bottom:0;max-height:75vh;overflow:auto;background:var(--card);border-top:1px solid var(--line);padding:20px 16px}#card button{right:12px;top:12px}}
-@media print{nav,#card button{display:none}#tree{display:block}#fan{max-height:none}@page{size:A4 landscape;margin:10mm}}
+/* a printer's paper size is unknown here, so the tree wraps by itself: beside the text on a sideways sheet, below it on an upright one */
+@media print{nav,#card button,.tap{display:none}header{padding:0}h1{margin:0 0 6px}main{padding:10px 0 0}#tree{display:flex;flex-wrap:wrap;gap:12px}#tree>div:first-child{flex:1 1 200px}#tree>div:last-child{flex:99 1 560px}#fan{max-height:160mm}@page{size:A4 landscape;margin:10mm}}
 </style></head><body>
 <header><h1></h1><nav></nav><span class="note"></span></header>
 <main>
@@ -65,7 +66,7 @@ function drawTree(){
   $("fan").innerHTML=s;$("fan").setAttribute("aria-label",me.hidden?L.heading_shared:fill(L.heading,{name:me.name}));$("list").innerHTML=list;
   const further=[...new Set(numbers.filter(n=>n>=2**(rings+1)).map(n=>T[n]))].map(id=>P[id].hidden?"":`<a href="#/tree/${encodeURIComponent(id)}"><span>${esc(P[id].name)}</span><span class="soft">${esc(P[id].years)}</span></a>`).join("");
   $("intro").innerHTML=`<h2>${esc(me.hidden?L.heading_shared:fill(L.heading,{name:me.name.split(" ")[0]}))}</h2><p>${me.hidden?"":esc(fill(L.middle,{name:me.name.split(" ")[0]}))+" "}${esc(L.intro)}</p>`+
-    `<p>${esc(fill(L.count,{known,all}))}</p><p class="soft">${esc(L.paler)}<br>${esc(L.unknown_note)}</p><p class="soft">${esc(L.tap)}</p>`+(further?`<h3>${esc(L.further)}</h3><div class="rows">${further}</div>`:"")}
+    `<p>${esc(fill(L.count,{known,all}))}</p><p class="soft">${esc(L.paler)}<br>${esc(L.unknown_note)}</p><p class="soft tap">${esc(L.tap)}</p>`+(further?`<h3>${esc(L.further)}</h3><div class="rows">${further}</div>`:"")}
 function drawCard(id){
   const p=P[id],open=!!p&&!p.hidden;
   document.querySelectorAll(".sel").forEach(e=>e.classList.remove("sel"));

@@ -30,4 +30,4 @@ The page is for a grandmother, not for a researcher.
 3. The program finds only names. Read every story and fact yourself for people without one, such as "my brother has the tools", and for a birth year, an address or an illness of somebody alive. Ask, or take it out.
 4. Then the person reads the page from beginning to end, before **they** send it. Say plainly that you can miss something. You don't send or upload it.
 
-Printing: the browser's print command, sheet turned sideways.
+Printing: the browser's print command. The tree fits on one sheet. With a name tapped first, what is known about that person is printed beside it.

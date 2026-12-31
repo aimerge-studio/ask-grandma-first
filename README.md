@@ -33,7 +33,7 @@ If it says that it does not know `--marketplace`, run `claude update` first.
 3. **Claude looks for records**, tells you what fits and what does not, and never takes the same surname as proof.
 4. **It reads old handwriting** in strips, two times, and says what it can't read.
 5. **It prepares the archive**: the letter in the archive's language, or one sheet for your day there. You read it, you send it.
-6. **The page grows.** Every ancestor is on it. Tap a name to see what is known, and how. Paler means not proven yet, "?" means still to be found.
+6. **The page grows.** Every ancestor is on it. Tap a name to see what is known, and how. Paler means not proven yet, "?" means still to be found. Print it and the tree fits on one sheet.
 
 [Here is a finished example](example/) with an invented family: the call, what was confirmed, the page, the question sheet and the sheet for the archive. Download `Family page.html` and open it.
 

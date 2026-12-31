@@ -513,6 +513,11 @@ class Kit(unittest.TestCase):
         page = (ROOT / "templates/family-page.html").read_text(encoding="utf-8")
         self.assertEqual({k for k in re.findall(r"\bL\.(\w+)", page)} - set(family.LABELS), set())
 
+    def test_narrow_screen_rules_never_reach_the_printer(self):
+        page = (ROOT / "templates/family-page.html").read_text(encoding="utf-8")  # once printed a tree without a single name
+        narrow = [rule for rule in re.findall(r"@media([^{]*)\{", page) if "max-width" in rule]
+        self.assertTrue(narrow and all("screen" in rule for rule in narrow), narrow)
+
     # --- transcripts and strips ---
     def test_compare_shows_the_differing_name(self):
         rows = listen.compare(TRANSCRIPT, [{"start": 0, "end": 5, "text": "May I record this?"}, {"start": 60, "end": 66, "text": "My father was Bronis, he was a carpenter."}])
