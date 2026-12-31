@@ -605,8 +605,11 @@ class Kit(unittest.TestCase):
         self.assertIn("1 NAME Living\n", text)
         self.assertIn("1 NAME Bronius /Old/\n1 SEX M\n1 BIRT\n2 DATE 1915\n1 DEAT\n2 DATE 1990\n", text)
         self.assertEqual(family.main(["gedcom", str(self.folder)]), 0)  # the command shares nothing living by default
-        self.assertFalse((self.folder / "Family tree.ged").exists())
+        self.assertFalse((self.folder / "Family tree, only for me.ged").exists())
+        self.assertNotIn(family.LABELS["own_file"], text)
         own = self.ged(share=False)
+        self.assertTrue((self.folder / "Family tree, only for me.ged").exists())
+        self.assertIn(f"1 NOTE {family.LABELS['own_file']}\n0 @U1@ SUBM", own)
         self.assertIn("Aldona /Old/", own)  # said yes
         self.assertNotIn("Udo", own)        # did not
 

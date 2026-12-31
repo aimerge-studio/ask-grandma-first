@@ -44,6 +44,7 @@ LABELS = {
     "fits": "What fits", "fit_words": {w: w for w in sorted(FITS)}, "against": "What speaks against it",
     "why": "How we know", "child": "Child", "parents": "Parents", "open": "Still open", "call": "call of", "relative": "A relative", "a_paper": "A paper in the family", "a_record": "A record", "heard": "heard as",
     "ask": "Ask", "archive": "Look for in an archive", "map": "Show on a map", "invented": "Invented family, example only",
+    "own_file": "This file names living people. Keep it at home, do not send it.",
     "updated": "Updated", "close": "Close", "nothing": "Nothing here yet.",
     "sheet_title": "Questions for {name}",
     "sheet_open": "Before you start, ask: “May I record our talk, so that I get everything right?” If they would rather not, write down what you hear. If they don't want that either, just talk.",
@@ -952,8 +953,9 @@ def write_gedcom(fam, share=True):
                 notes.append(note)
                 texts.append(note)
     family_ids = {key: f"@F{i}@" for i, key in enumerate(families, 1)}
+    head_note = [L["invented"]] * m["invented"] + [L["own_file"]] * (not share)  # a header takes one NOTE
     out = ["0 HEAD", "1 SOUR ASKGRANDMAFIRST", "2 NAME Ask Grandma First", "1 SUBM @U1@", "1 GEDC", "2 VERS 5.5.1", "2 FORM LINEAGE-LINKED", "1 CHAR UTF-8",
-           *(ged_lines(1, "NOTE", L["invented"]) if m["invented"] else []), "0 @U1@ SUBM", "1 NAME Family"]
+           *(ged_lines(1, "NOTE", "\n".join(head_note)) if head_note else []), "0 @U1@ SUBM", "1 NAME Family"]
     for pid, xref in ids.items():
         card, p = cards[pid], fam.people[pid]
         hidden = card.get("hidden")
@@ -976,7 +978,7 @@ def write_gedcom(fam, share=True):
         out += [f"0 {family_ids[key]} FAM", *(f"1 {tag} {ids[p]}" for tag, p in zip(("HUSB", "WIFE"), key) if p), *(f"1 CHIL {ids[c]}" for c in kids)]
         out += [line for note in notes for line in ged_lines(1, "NOTE", note)]
     say_names(names_on(fam, {"gedcom": texts}, share), share)  # stops before anything is written
-    path = fam.folder / ("Family tree to share.ged" if share else "Family tree.ged")
+    path = fam.folder / ("Family tree to share.ged" if share else "Family tree, only for me.ged")
     path.write_text("\n".join([*out, "0 TRLR"]) + "\n", encoding="utf-8")
     return path
 
