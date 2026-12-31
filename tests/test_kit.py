@@ -664,7 +664,8 @@ class Kit(unittest.TestCase):
             self.assertEqual(family.ged_date(text), want, text)
 
     def test_gedcom_names_and_long_lines(self):
-        for name, want in (("Jan de Vries", "Jan /de Vries/"), ("Anna Maria Falk", "Anna Maria /Falk/"), ("Aldona", "Aldona")):
+        for name, want in (("Jan de Vries", "Jan /de Vries/"), ("Anna Maria Falk", "Anna Maria /Falk/"), ("Aldona", "Aldona"),
+                           *((n, n) for n in ("Айгүл Серік қызы", "Бакыт Асан уулу", "Алия Нурлан кызы", "Ерлан Серік ұлы", "Рашад Али оглы"))):
             self.assertEqual(family.ged_name(name), want)
         text = "He kept bees @ home. " * 30 + "\nAnd a goat."
         lines = family.ged_lines(1, "NOTE", text)

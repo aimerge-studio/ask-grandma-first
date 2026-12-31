@@ -927,11 +927,14 @@ def ged_date(text):
     return f"BET {m[1]} AND {m[2]}" if m else f"({str(text).strip()})"
 
 
+PATRONYMIC = set("кызы уулу оглы қызы ұлы kyzy uulu ogly oglu qyzy uly".split())  # "daughter of", "son of"
+
+
 def ged_name(name):
     """shortcut: the last word is the surname, or all from the first small word on ("Jan de Vries"). family.json keeps the surname last."""
     parts = name.replace("/", " ").split()
-    if len(parts) < 2:
-        return " ".join(parts)
+    if len(parts) < 2 or PATRONYMIC & {w.casefold() for w in parts}:
+        return " ".join(parts)  # "Айгүл Серік қызы" has no surname to mark
     cut = next((i for i in range(1, len(parts)) if parts[i][0].islower()), len(parts) - 1)
     return f"{' '.join(parts[:cut])} /{' '.join(parts[cut:])}/"
 
