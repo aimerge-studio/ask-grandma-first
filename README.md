@@ -12,13 +12,11 @@
 
 You need a computer (Mac, Windows or Linux) and [Claude Code](https://code.claude.com/docs/en/quickstart) with a paid plan, from $20 a month ([prices](https://claude.com/pricing), checked 30 December 2026). Never used a terminal? [This guide](https://code.claude.com/docs/en/terminal-guide) shows how to open one and paste a line.
 
-**1. Install.** Open a terminal and paste this line:
+**1. Install.** Open a terminal, run `claude update` (the next line needs Claude Code 2.1.292 or later), then paste:
 
 ```
 claude plugin install ask-grandma-first --marketplace aimerge-studio/ask-grandma-first
 ```
-
-If it says that it does not know `--marketplace`, run `claude update` first.
 
 **2. Type `claude`, then write one sentence:**
 

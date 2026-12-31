@@ -12,13 +12,13 @@
 
 Нужен компьютер (Mac, Windows или Linux) и [Claude Code](https://code.claude.com/docs/ru/quickstart) (это ИИ-помощник компании Anthropic) с платной подпиской, от 20 долларов в месяц ([цены](https://claude.com/pricing), проверено 30 декабря 2026 года). Claude работает в Казахстане, Кыргызстане, Узбекистане, Таджикистане и Туркменистане, а России и Беларуси в [списке стран](https://www.anthropic.com/supported-countries) нет (проверено в тот же день).
 
-**1. Установка.** Открой терминал (это окно, куда вводят команды), вставь эту строку и нажми Enter:
+**1. Установка.** Открой терминал (это окно, куда вводят команды), выполни `claude update` (для следующей строки нужен Claude Code 2.1.292 или новее), потом вставь её и нажми Enter:
 
 ```
 claude plugin install ask-grandma-first --marketplace aimerge-studio/ask-grandma-first
 ```
 
-Если в ответ написано, что параметр `--marketplace` неизвестен, выполни `claude update` и повтори. Ни разу не работал с терминалом? [Вот инструкция](https://code.claude.com/docs/ru/terminal-guide).
+Ни разу не работал с терминалом? [Вот инструкция](https://code.claude.com/docs/ru/terminal-guide).
 
 **2. Набери `claude`, нажми Enter и напиши одну фразу:**
 

@@ -617,6 +617,11 @@ class Kit(unittest.TestCase):
         self.data.update(language="../../ru", labels={})
         self.assertEqual(family.model(self.family())["labels"]["people"], "People")
 
+    def test_both_readmes_name_the_version_before_the_install_line(self):
+        for name in ("README.md", "README.ru.md"):
+            before, found, _ = (ROOT / name).read_text(encoding="utf-8").partition("claude plugin install ")
+            self.assertTrue(found and "2.1.292" in before and "claude update" in before, name)
+
     def test_labels_have_every_word_the_page_uses(self):
         page = (ROOT / "templates/family-page.html").read_text(encoding="utf-8")
         self.assertEqual({k for k in re.findall(r"\bL\.(\w+)", page)} - set(family.LABELS), set())
