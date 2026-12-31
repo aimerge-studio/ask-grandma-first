@@ -409,7 +409,7 @@ class Kit(unittest.TestCase):
 
     def test_a_living_birth_date_stops_both_shared_files(self):
         self.data["people"]["gran"]["born"] = "19 May 1938"
-        for written in ("19 May 1938", "19. May 1938", "19th May 1938", "May 19, 1938", "19 May, 1938", "1938-05-19", "19.05.1938", "19/05/1938", "5/19/1938", "19 мая 1938"):
+        for written in ("19 May 1938", "19. May 1938", "19th May 1938", "May 19, 1938", "19 May, 1938", "1938-05-19", "19.05.1938", "19/05/1938", "5/19/1938", "19 мая 1938", "19.05.38", "19/05/38", "1938.05.19", "1938/5/19"):
             self.data["sources"]["birth"]["title"] = f"Birth certificate, {written}"
             for build in (lambda: self.page(share=True), self.ged):
                 with self.assertRaises(family.Problem, msg=written):

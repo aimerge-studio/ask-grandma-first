@@ -170,13 +170,18 @@ def days_in(text):
     text = re.sub(r"(?<=\d)(st|nd|rd|th)\b|,(?= \d{4}\b)", "", " ".join(str(text or "").split()))
     text = re.sub(r"\b([^\W\d_]+) (\d{1,2}) (?=\d{4})", r"\2 \1 ", text)  # May 19, 1938
     out = {}
-    for m in re.finditer(r"(?<!\d)(?:\d{4}-\d\d-\d\d|\d{1,2}[./]\d{1,2}[./]\d{4}|\d{1,2}\.? [^\W\d_]+ \d{4})(?!\d)", text):
-        day = day_of(m[0])
-        if day:
+    for m in re.finditer(r"(?<!\d)\d{1,2}\.? [^\W\d_]+ \d{4}(?!\d)", text):
+        if day := day_of(m[0]):
             out[day] = m[0]
-        elif "/" in m[0]:
-            a, b, y = map(int, m[0].split("/"))
-            out[y, a, b] = out[y, b, a] = m[0]
+    for m in re.finditer(r"(?<!\d)(\d\d?)([./-])(\d\d?)\2(\d{4}|\d\d)(?!\d)|(?<!\d)(\d{4})([./-])(\d\d?)\6(\d\d?)(?!\d)", text):
+        if m[5]:  # 1938.05.19
+            out[int(m[5]), int(m[7]), int(m[8])] = m[0]
+            continue
+        a, month, year_ = int(m[1]), int(m[3]), int(m[4])
+        for y in [year_] if len(m[4]) == 4 else [1900 + year_, 2000 + year_]:  # 19.05.38: either century
+            out[y, month, a] = m[0]
+            if m[2] == "/":  # 3/4/1927: March or April? Both
+                out[y, a, month] = m[0]
     return out
 
 
