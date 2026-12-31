@@ -167,8 +167,8 @@ def day_of(text):
 
 def days_in(text):
     """{(year, month, day): as written} for every full date anywhere in a text. 3/4/1927 counts both ways round."""
-    text = re.sub(r"(?<=\d)(st|nd|rd|th)\b", "", " ".join(str(text or "").split()))
-    text = re.sub(r"\b([^\W\d_]+) (\d{1,2}),? (?=\d{4})", r"\2 \1 ", text)  # May 19, 1938
+    text = re.sub(r"(?<=\d)(st|nd|rd|th)\b|,(?= \d{4}\b)", "", " ".join(str(text or "").split()))
+    text = re.sub(r"\b([^\W\d_]+) (\d{1,2}) (?=\d{4})", r"\2 \1 ", text)  # May 19, 1938
     out = {}
     for m in re.finditer(r"(?<!\d)(?:\d{4}-\d\d-\d\d|\d{1,2}[./]\d{1,2}[./]\d{4}|\d{1,2}\.? [^\W\d_]+ \d{4})(?!\d)", text):
         day = day_of(m[0])
