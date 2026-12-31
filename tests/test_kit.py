@@ -1,5 +1,7 @@
 """python3 -m unittest discover -s tests   (no internet, no packages, a few seconds)"""
+import contextlib
 import copy
+import io
 import json
 import re
 import shutil
@@ -408,6 +410,48 @@ class Kit(unittest.TestCase):
         self.data["sources"]["birth"]["title"] = "Birth certificate, 4 March 1938"
         with self.assertRaises(family.Problem):
             self.ged()
+
+    def the_ivanovs(self):
+        """Invented: twelve people with one surname, six living, and only men among the dead."""
+        self.data["people"] = {pid: {"name": name, "born": born, **({"died": died} if died else {}), "years_from": ["own"]} for pid, name, born, died in (
+            ("me", "Ольга Иванова", "1995", ""), ("bro", "Алексей Иванов", "1998", ""), ("dad", "Сергей Иванов", "1968", ""), ("aunt", "Елена Иванова", "1971", ""),
+            ("cousin", "Дмитрий Иванов", "2001", ""), ("gran", "Мария Иванова", "1944", ""), ("grandpa", "Николай Иванов", "1941", "2001"),
+            ("uncle", "Виктор Иванов", "1938", "1999"), ("great", "Иван Иванов", "1910", "1975"), ("grig", "Григорий Иванов", "1912", "1980"),
+            ("elder", "Пётр Иванов", "1880", "1942"), ("fedor", "Фёдор Иванов", "1908", "1950"))}
+        self.data["links"] = [{"child": c, "parent": p, "role": r, "sure": "known" if c in ("me", "bro", "dad") else "told", "source": "own"} for c, p, r in (
+            ("me", "dad", "father"), ("bro", "dad", "father"), ("dad", "grandpa", "father"), ("dad", "gran", "mother"), ("aunt", "grandpa", "father"),
+            ("cousin", "aunt", "mother"), ("grandpa", "great", "father"), ("uncle", "great", "father"), ("great", "elder", "father"),
+            ("fedor", "elder", "father"), ("grig", "elder", "father"))]
+        titles = ["Метрика Ивана Иванова", "Свидетельство о смерти Петра Иванова", "Брак Григория Иванова", "Письмо Фёдора Иванова", "Книга семьи Ивановых"]
+        self.data["sources"] = {f"s{i}": {"kind": "record", "title": t, "where": "Выдуманный архив, дело 1", "seen": "2026-12-01"} for i, t in enumerate(titles, 1)}
+        self.data["facts"] = [{"person": p, "text": t, "source": f"s{i % 5 + 1}"} for i, (p, t) in enumerate((
+            ("great", "Ивана Иванова в селе звали мельником."), ("grandpa", "Он был сыном Петра Иванова."), ("fedor", "Фёдора Иванова призвали в 1941 году."),
+            ("grig", "Дом Григория Иванова стоял у реки."), ("fedor", "Брат Ивана, Фёдор Иванов, уехал в Томск."), ("great", "Ивану Иванову дали землю."),
+            ("elder", "Семья Ивановых держала пчёл."), ("great", "У Иванова была кузница.")))]
+        self.data.update(title="Семья Ивановых", calls={}, start="me", living_ok=["me"])
+        return titles
+
+    def test_a_family_with_one_surname_is_not_stopped_by_its_ancestors(self):
+        titles = self.the_ivanovs()
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            page = self.page(share=True)
+            self.ged()
+        self.assertEqual([t for t in titles if t not in page], [])
+        self.assertEqual(said.getvalue().count("Is this "), 4 + 3)  # page and GEDCOM file: a few questions, no stop
+        self.assertNotIn("Left out", said.getvalue())
+        self.data["facts"].append({"person": "great", "text": "Ольга Иванова нашла это письмо.", "source": "own"})
+        with self.assertRaises(family.Problem):  # a living person's full name still stops
+            self.page(share=True)
+
+    def test_a_title_left_out_is_always_named(self):
+        self.data["sources"]["birth"]["title"] = "Aldona's birth entry"
+        for share in (True, False):
+            self.data["living_ok"] = ["me"]
+            self.data["sources"]["birth"]["where"] = "Kept by Aldona"
+            fam = self.family()
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertNotIn("Aldona's birth entry", family.write_page(fam, share).read_text(encoding="utf-8"))
+            self.assertIn("Left out, because it may name somebody hidden:\n- Aldona's birth entry\n- Kept by Aldona", said.getvalue())
 
     def test_a_surname_written_first_hides_nobody(self):
         fam = self.family()

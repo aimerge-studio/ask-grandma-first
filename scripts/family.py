@@ -579,7 +579,7 @@ def years(fam, p, brief=False):
 
 WORD = re.compile(r"[^\W\d_]+")
 ENDINGS = """a e i o u y s n as es is us ys os ai ei oi ui au iu io ia ie ies iai iui iaus ams ems oms en ens ns em iem om owi owie ow ach ami
-а е и о у ы ю я ь й ой ей ом ем ою ею ью ам ям ах ях ами ями ов ев""".split()
+а е и о у ы ю я ь й ой ей ом ем ою ею ью ам ям ах ях ами ями ов ев ых ым ыми""".split()
 
 
 def plain(word):
@@ -630,11 +630,12 @@ class Names:
         # a note in a name, "Domicele Girule (mother of Aldona)", does not make Aldona a name of the dead
         self.shown = [parts(re.split(r"[(\[,]", fam.name(p))[0]) for p in fam.people if p not in hidden]
         ends = [n[-1] for n in [*self.hidden.values(), *self.shown] if n]
-        self.surname = {}  # "the Falk family" is no question: a last word that the father and at least one more share
+        self.surname, self.common = {}, {}  # quiet: "the Falk family" is no question. common: ancestors carry it too, so only ask
         for p in hidden:
-            own, dad = (parts(fam.name(x))[-1:] for x in (p, fam.parents.get(p, {}).get("father", {}).get("parent", "")))
-            known = own and dad and alike(own[0], dad[0]) and sum(alike(own[0], e) for e in ends) > 2
-            self.surname[fam.name(p)] = own + dad if known else ()
+            own, dad = (parts(fam.name(x)) for x in (p, fam.parents.get(p, {}).get("father", {}).get("parent", "")))
+            same = own and dad and alike(own[-1], dad[-1])  # the father's last word
+            self.surname[fam.name(p)] = (own[-1], dad[-1]) if same and sum(alike(own[-1], e) for e in ends) > 2 else ()
+            self.common[fam.name(p)] = bool(own) and (same or not dad) and any(n and alike(own[-1], n[-1]) for n in self.shown)
 
     @staticmethod
     def other_words(text):
@@ -688,12 +689,15 @@ class Names:
                         note("close", m[0], full, m)
                     continue
                 hit = True
+                if whole_shown and not any(pair(name, word, x) for x in sides):
+                    continue  # with its neighbour this is an ancestor's full name, and not this person's
+                only_family = self.common[full] and form_of(word, name[-1])
                 if in_date or (begins and word in ("will", "may")):
                     note("maybe", m[0], full, m)
                 elif word in name and word not in exact_shown:
-                    note("stop", m[0], full, m)
+                    note("maybe" if only_family else "stop", m[0], full, m)
                 elif not known_shown:
-                    note("maybe" if begins else "stop", m[0], full, m)
+                    note("maybe" if begins or only_family else "stop", m[0], full, m)
                 elif not whole_shown and not any(form_of(word, x) for x in self.surname[full]):
                     note("maybe", m[0], full, m)
             kin = i > 0 and any(form_of(plain(tokens[i - 1][0]), k) for k in KIN)
@@ -753,8 +757,13 @@ def model(fam, share=False):
         ids = item.get("people")
         return not share or (item.get("share") is not False and not (ids and set(ids) <= hidden))
 
+    dropped = []  # said aloud by say_names: nothing goes missing without a word
+
     def safe(value):
-        return "" if not value or any(x[0] == "stop" for x in names.look(value)) else value
+        if value and any(x[0] == "stop" for x in names.look(value)):
+            dropped.append(value)
+            return ""
+        return value or ""
 
     def who(pid):
         return fam.name(pid) if pid in fam.people and pid not in hidden else L["relative"]
@@ -839,7 +848,7 @@ def model(fam, share=False):
     return {"title": d.get("title", ""), "language": d.get("language", "en"), "labels": L, "invented": bool(d.get("invented")), "share": share,
             "start": fam.start, "tree": {str(n): p for n, p in tree.items()}, "pale": [n for n in tree if weakest(n)[0] < 3], "people": people,
             "stories": stories, "places": places, "questions": questions,
-            "left_out": [x.get("title") or x.get("name") for x in d.get("stories", []) + d.get("places", []) if not shown(x)], "updated": datetime.date.today().isoformat()}
+            "left_out": [x.get("title") or x.get("name") for x in d.get("stories", []) + d.get("places", []) if not shown(x)], "dropped": dropped, "updated": datetime.date.today().isoformat()}
 
 
 def without_ids(m):
@@ -869,22 +878,25 @@ def names_on(fam, m, share):
             if kind in ("word", "close") and all(plain(w) in everyday for w in WORD.findall(what)):
                 continue
             kind = "maybe" if kind == "close" else kind
-            if kind == "name" and what in seen:
-                continue  # once is enough to ask about it
-            if kind == "name":
-                seen.add(what)
+            if kind in ("name", "maybe"):
+                key = what if kind == "name" else (what, sentence)
+                if key in seen:
+                    continue  # once is enough to ask about it
+                seen.add(key)
             out[kind].append(what if kind == "word" else f"“{sentence}” names {whom}" if kind == "stop" else f"{what}: “{sentence}”" + (f" Is this {whom}?" if whom else ""))
     out["maybe"] += [f"{full} is also the name of somebody who is hidden." for full, name in names.hidden.items() if sorted(name) in map(sorted, names.shown)]
     out["name"].sort(key=lambda line: not any(form_of(plain(w), k) for w in WORD.findall(line) for k in KIN))  # "his brother Antanas" first
     return {k: list(dict.fromkeys(v)) for k, v in out.items()}
 
 
-def say_names(found, share, left_out=()):
+def say_names(found, share, left_out=(), dropped=()):
     """Stops a version for sharing that names a living person, and lists what only a person can judge."""
     if share and found["stop"]:
         raise Problem("\n".join(f"PUT RIGHT: {line}, who may be living or is marked as private. Write it without the name or the date, or add \"share\": false to it. If the word is no name here, take another word (farmer instead of Bauer)." for line in found["stop"]))
     for line in found["stop"]:
         print(f"LOOK AGAIN: {line}, who has not said yes to being on the page.")
+    if dropped:
+        print("Left out, because it may name somebody hidden:", *dict.fromkeys(dropped), sep="\n- ")
     if share:
         if left_out:
             print("Left out of this version:", ", ".join(left_out))
@@ -895,8 +907,8 @@ def say_names(found, share, left_out=()):
 
 def write_page(fam, share=False):
     m = without_ids(model(fam, share))
-    left_out = m.pop("left_out")
-    say_names(names_on(fam, m, share), share, left_out)  # numbers instead of ids by now: an id is often a first name
+    left_out, dropped = m.pop("left_out"), m.pop("dropped")
+    say_names(names_on(fam, m, share), share, left_out, dropped)  # numbers instead of ids by now: an id is often a first name
     text = (KIT / "templates" / "family-page.html").read_text(encoding="utf-8")
     data = json.dumps(m, ensure_ascii=False).replace("<", "\\u003c")
     text = text.replace("__LANG__", html.escape(m["language"], quote=True)).replace("__TITLE__", html.escape(m["title"])).replace("__DATA__", data)
@@ -1001,7 +1013,7 @@ def write_gedcom(fam, share=True):
     for key, (kids, notes) in families.items():
         out += [f"0 {family_ids[key]} FAM", *(f"1 {tag} {ids[p]}" for tag, p in zip(("HUSB", "WIFE"), key) if p), *(f"1 CHIL {ids[c]}" for c in kids)]
         out += [line for note in notes for line in ged_lines(1, "NOTE", note)]
-    say_names(names_on(fam, {"gedcom": texts}, share), share)  # stops before anything is written
+    say_names(names_on(fam, {"gedcom": texts}, share), share, dropped=m["dropped"])  # stops before anything is written
     path = fam.folder / (SHARE_TREE if share else "Family tree, only for me.ged")
     path.write_text("\n".join([*out, "0 TRLR"]) + "\n", encoding="utf-8")
     return path
