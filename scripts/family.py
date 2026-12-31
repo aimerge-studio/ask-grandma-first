@@ -692,6 +692,9 @@ class Names:
             sides = [plain(t[0]) for t, space in ((tokens[i - 1] if i else None, gap), (tokens[i + 1], text[m.end():tokens[i + 1].start()] if tokens[i + 1] else "-"))
                      if t and t[0][0].isupper() and not space.strip()]
             whole_shown = any(pair(name, word, x) for name in self.shown for x in sides)
+            # "О. П. Иванова", "Иванова О.": the single letters standing beside the word
+            beside = re.search(r"(?:\b[^\W\d_]\. ?)*$", text[max(0, m.start() - 12):m.start()])[0] + re.match(r"(?: [^\W\d_]\.)*", text[m.end():])[0]
+            initials = [plain(c) for c in re.findall(r"[^\W\d_]", beside) if c.isupper()]
             hit = False
             for full, name in self.hidden.items():
                 if follows and pair(name, plain(tokens[i - 1][0]), word) and not any(pair(x, plain(tokens[i - 1][0]), word) for x in self.shown):
@@ -701,6 +704,8 @@ class Names:
                         note("close", m[0], full, m)
                     continue
                 hit = True
+                if any(x.startswith(c) for c in initials for x in name if not form_of(word, x)):
+                    note("maybe", m[0], full, m)
                 if whole_shown and not any(pair(name, word, x) for x in sides):
                     continue  # with its neighbour this is an ancestor's full name, and not this person's
                 only_family = self.common[full] and form_of(word, name[-1])

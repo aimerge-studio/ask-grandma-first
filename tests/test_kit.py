@@ -460,6 +460,15 @@ class Kit(unittest.TestCase):
         for text, kinds in (("Он жил у Александры.", {"maybe"}), ("Приехала Александра.", {"stop"})):
             self.assertEqual({k for k, _, whom, _ in family.Names(fam, fam.hidden(True)).look(text) if whom == "Иванова Александра"}, kinds, text)
 
+    def test_an_initial_and_a_surname_are_asked_about(self):
+        self.the_ivanovs()
+        self.data["people"]["anna"] = {"name": "Анна Иванова", "born": "1912", "died": "1980", "years_from": ["own"]}  # "Иванова" alone is now quiet
+        fam = self.family()
+        ask = lambda text: {whom for _, _, whom, _ in family.Names(fam, fam.hidden(True)).look(text) if whom}
+        for text in ("О. Иванова живёт в Омске.", "Живёт у О. П. Ивановой.", "Иванова О. живёт в Омске."):
+            self.assertIn("Ольга Иванова", ask(text), text)
+        self.assertEqual(ask("П. Иванов был мельником."), {"Дмитрий Иванов"})  # the surname alone: no living П.
+
     def test_a_title_left_out_is_always_named(self):
         self.data["sources"]["birth"]["title"] = "Aldona's birth entry"
         for share in (True, False):
