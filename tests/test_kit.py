@@ -378,6 +378,23 @@ class Kit(unittest.TestCase):
         fam = self.family()
         self.assertTrue(family.names_on(fam, family.without_ids(family.model(fam, True)), True)["name"][0].endswith("Vytenis aus der Mühle.”"))
 
+    def test_after_a_stop_the_old_shared_file_is_named(self):
+        self.family()
+        runs = ((["page", str(self.folder), "--share"], "Family page to share.html"), (["gedcom", str(self.folder)], "Family tree to share.ged"))
+        for args, _ in runs:
+            self.assertEqual(family.main(args), 0)
+        self.data["facts"] = [{"person": "great", "text": "He carried Aldona.", "source": "own"}]
+        for broken in (False, True):
+            self.family()
+            if broken:
+                (self.folder / "family.json").write_text("{", encoding="utf-8")
+            for args, name in runs:
+                before = (self.folder / name).read_bytes()
+                with self.assertRaises(family.Problem) as e:
+                    family.main(args)
+                self.assertIn(f"DO NOT SEND “{name}”", str(e.exception))
+                self.assertEqual((self.folder / name).read_bytes(), before)
+
     def test_a_living_birth_date_stops_both_shared_files(self):
         self.data["people"]["gran"]["born"] = "19 May 1938"
         for written in ("19 May 1938", "19. May 1938", "19th May 1938", "May 19, 1938", "1938-05-19", "19.05.1938", "19/05/1938", "5/19/1938", "19 мая 1938"):

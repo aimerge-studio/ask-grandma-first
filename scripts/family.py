@@ -28,6 +28,7 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parent.parent
 THIS_YEAR = datetime.date.today().year
+SHARE_PAGE, SHARE_TREE = "Family page to share.html", "Family tree to share.ged"
 FITS = {"place", "age", "husband or wife", "parent", "child", "brother or sister", "work", "neighbour", "date"}
 LABELS = {
     "tree": "Tree", "places": "Places", "stories": "Stories", "people": "People", "questions": "Open questions",
@@ -898,7 +899,7 @@ def write_page(fam, share=False):
     text = (KIT / "templates" / "family-page.html").read_text(encoding="utf-8")
     data = json.dumps(m, ensure_ascii=False).replace("<", "\\u003c")
     text = text.replace("__LANG__", html.escape(m["language"], quote=True)).replace("__TITLE__", html.escape(m["title"])).replace("__DATA__", data)
-    out = fam.folder / ("Family page to share.html" if share else "Family page.html")
+    out = fam.folder / (SHARE_PAGE if share else "Family page.html")
     out.write_text(text, encoding="utf-8")
     if not fam.data.get("invented"):
         backup = fam.folder / "backup"
@@ -1000,7 +1001,7 @@ def write_gedcom(fam, share=True):
         out += [f"0 {family_ids[key]} FAM", *(f"1 {tag} {ids[p]}" for tag, p in zip(("HUSB", "WIFE"), key) if p), *(f"1 CHIL {ids[c]}" for c in kids)]
         out += [line for note in notes for line in ged_lines(1, "NOTE", note)]
     say_names(names_on(fam, {"gedcom": texts}, share), share)  # stops before anything is written
-    path = fam.folder / ("Family tree to share.ged" if share else "Family tree, only for me.ged")
+    path = fam.folder / (SHARE_TREE if share else "Family tree, only for me.ged")
     path.write_text("\n".join([*out, "0 TRLR"]) + "\n", encoding="utf-8")
     return path
 
@@ -1145,6 +1146,19 @@ def checked(fam):
         raise Problem(f"{len(bad)} to put right first. Nothing was built.")
 
 
+def build_shared(command, folder, share):
+    """The page or the GEDCOM file. After a stop, the shared file of an earlier run still looks ready to send: say so."""
+    try:
+        fam = Family(folder)
+        checked(fam)
+        return (write_page if command == "page" else write_gedcom)(fam, share)
+    except Problem as e:
+        old = Path(folder).expanduser().resolve() / (SHARE_PAGE if command == "page" else SHARE_TREE)
+        if share and old.exists():
+            raise Problem(f"{e}\nDO NOT SEND “{old.name}”: it is still in the folder from an earlier run and does not have your last changes.")
+        raise
+
+
 def main(args):
     if len(args) < 2 or args[0] not in ("new", "check", "next", "page", "gedcom", "sheet", "visit", "sent"):
         print(__doc__)
@@ -1152,6 +1166,12 @@ def main(args):
     command, folder, rest = args[0], args[1], args[2:]
     if command == "new":
         print("Made", new(folder))
+        return 0
+    if command in ("page", "gedcom"):
+        share = "--share" in rest if command == "page" else "--own" not in rest
+        print("Built", build_shared(command, folder, share))
+        if command == "gedcom":
+            print("Read every line first, then send it: the program knows words, not people." if share else "This copy names the living people who said yes. Keep it at home.")
         return 0
     fam = Family(folder)
     if command == "next":
@@ -1166,16 +1186,6 @@ def main(args):
     if command == "check":
         checked(fam)
         print("Everything is in order.")
-        return 0
-    if command == "page":
-        checked(fam)
-        print("Built", write_page(fam, "--share" in rest))
-        return 0
-    if command == "gedcom":
-        checked(fam)
-        share = "--own" not in rest
-        print("Built", write_gedcom(fam, share))
-        print("Read every line first, then send it: the program knows words, not people." if share else "This copy names the living people who said yes. Keep it at home.")
         return 0
     if not rest:
         raise Problem("Say for whom or for which order.")
