@@ -37,6 +37,10 @@ Write in your own language. The family page and the question sheet are ready in 
 5. **It prepares the archive**: the letter in the archive's language, or one sheet for your day there. You read it, you send it.
 6. **The page grows.** Every ancestor is on it. Tap a name to see what is known, and how. Paler means not proven yet, "?" means still to be found. Print it and the tree fits on one sheet.
 
+Tap a name and you see how sure it is, where it comes from and what speaks against it:
+
+![The same page with one name tapped. It says: likely, not proven; the baptism entry it rests on; what fits; and that the entry gives another house number than the family remembers.](example/how-we-know.jpg)
+
 [Here is a finished example](example/) with an invented family: the call, what was confirmed, the page, the question sheet and the sheet for the archive. Download `Family page.html` and open it.
 
 ## Your family stays yours
