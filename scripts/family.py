@@ -627,13 +627,14 @@ class Names:
         self.other = {fam.name(p): [w for w in self.other_words(fam.name(p)) if w[0] >= OTHER_SCRIPT and len(w) > 1] for p in hidden}
         self.other_shown = {w for p in fam.people if p not in hidden for w in self.other_words(fam.name(p))}
         self.hidden = {fam.name(p): parts(fam.name(p)) for p in hidden}
-        self.surname = {}  # the one word somebody shares with their father is a surname, wherever it stands
-        for p in hidden:
-            dad = parts(fam.name(fam.parents.get(p, {}).get("father", {}).get("parent", "")))
-            shared = [(w, x) for w in parts(fam.name(p)) for x in dad if alike(w, x)]
-            self.surname[fam.name(p)] = shared[0] if len(shared) == 1 else ()
         # a note in a name, "Domicele Girule (mother of Aldona)", does not make Aldona a name of the dead
         self.shown = [parts(re.split(r"[(\[,]", fam.name(p))[0]) for p in fam.people if p not in hidden]
+        ends = [n[-1] for n in [*self.hidden.values(), *self.shown] if n]
+        self.surname = {}  # "the Falk family" is no question: a last word that the father and at least one more share
+        for p in hidden:
+            own, dad = (parts(fam.name(x))[-1:] for x in (p, fam.parents.get(p, {}).get("father", {}).get("parent", "")))
+            known = own and dad and alike(own[0], dad[0]) and sum(alike(own[0], e) for e in ends) > 2
+            self.surname[fam.name(p)] = own + dad if known else ()
 
     @staticmethod
     def other_words(text):
@@ -693,7 +694,7 @@ class Names:
                     note("stop", m[0], full, m)
                 elif not known_shown:
                     note("maybe" if begins else "stop", m[0], full, m)
-                elif not whole_shown and not any(form_of(word, x) for x in self.surname[full]):  # "the Falk family" is no question
+                elif not whole_shown and not any(form_of(word, x) for x in self.surname[full]):
                     note("maybe", m[0], full, m)
             kin = i > 0 and any(form_of(plain(tokens[i - 1][0]), k) for k in KIN)
             run.append((m, not hit and not known_shown, kin))

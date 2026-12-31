@@ -410,12 +410,10 @@ class Kit(unittest.TestCase):
             self.ged()
 
     def test_a_surname_written_first_hides_nobody(self):
-        for living, dead in (("Aldona Old", "Bronius Old"), ("Old Aldona", "Old Bronius")):  # the family's own name is no question
-            self.data["people"]["great"]["name"] = dead
-            self.assertEqual(self.kinds("The Old family moved.", living), set(), living)
-        self.data["people"]["great"]["name"] = "Bronius Old"
-        for dead, kinds in (("Смирнова Ольга", {"maybe"}), ("Xenia Farm", {"stop"})):
-            self.data["people"]["wmother"]["name"] = dead
+        fam = self.family()
+        self.assertEqual({x[2] for x in family.Names(fam, fam.hidden(True)).look("The Test family moved.")}, {""})  # three carry it: nobody is asked about
+        for dead, kinds in (("Смирнова Ольга", {"maybe"}), ("Bronius Old", {"stop"})):
+            self.data["people"]["great"]["name"] = dead  # in the father's place too
             for living in ("Иванова Ольга", "Ольга Иванова"):
                 self.assertEqual(self.kinds("Он жил у Ольги в Алматы.", living), kinds, living)
         for child, father, asked in (("Иванова Анна", "Иванов Пётр", True), ("Анна Иванова", "Пётр Иванов", False), ("Jonė Petraitytė", "Jonas Petraitis", False),
