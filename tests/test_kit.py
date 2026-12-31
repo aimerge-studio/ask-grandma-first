@@ -151,6 +151,17 @@ class Kit(unittest.TestCase):
         self.data["people"]["gran"]["died"] = "3 February 1970"
         self.wrong("before the child was born")
 
+    def test_thirteen_days_between_the_two_calendars_only_warn(self):
+        for child, mother, wrong in (("10 February 1912", "30 January 1912", False), ("10 January 1912", "31 December 1911", False),
+                                     ("14 February 1912", "30 January 1912", True), ("10 February 1950", "30 January 1950", True)):
+            self.data["people"]["grandpa"]["born"], self.data["people"]["grandpa"]["died"] = child, "1999"
+            self.data["people"]["wmother"].update(born="1880", died=mother)
+            bad, look = family.check(self.family())
+            self.assertEqual(any("before the child was born" in line for line in bad), wrong, child)
+            self.assertEqual(any("old calendar" in line for line in look), not wrong, child)
+        self.data["people"]["other"].update(born="10 February 1912", died="30 January 1912")  # a baby, two calendars
+        self.assertFalse(any("died before being born" in line for line in family.check(self.family())[0]))
+
     def test_the_same_person_twice(self):
         self.data["people"]["again"] = {"name": "Bronius Óld", "born": "1916", "years_from": ["own"]}
         self.assertTrue(any("One person or two?" in line for line in family.check(self.family())[1]))

@@ -323,6 +323,16 @@ def alike(a, b):
     return a == b or len(os.path.commonprefix([a, b])) >= max(4, min(len(a), len(b)) - 2)
 
 
+def two_calendars(born, died):
+    """Before 1940 one date may be in the old calendar and the other in the new, up to 13 days apart."""
+    if not born or not died or max(born[0], died[0]) >= 1940:
+        return False
+    try:
+        return 0 < (datetime.date(*born) - datetime.date(*died)).days <= 13
+    except ValueError:
+        return False
+
+
 def check(fam):
     """Returns (errors, warnings), each a list of plain sentences."""
     bad, look = [], list(fam.odd)
@@ -330,6 +340,13 @@ def check(fam):
 
     def judge(sentence, *dates):
         (bad if all(map(exact, dates)) else look).append(sentence)
+
+    def judge_order(sentence, born, died):
+        """A death before a birth, unless the two calendars explain it."""
+        if two_calendars(day_of(born), day_of(died)):
+            look.append(f"{sentence} One date in the old calendar and one in the new would explain it.")
+        else:
+            judge(sentence, born, died)
 
     def in_file(ids, what):
         bad.extend(f"{what}: '{p}' is not in the file." for p in ids if p not in people)
@@ -415,7 +432,7 @@ def check(fam):
         born_on, died_on = day_of(dates[0]), day_of(people[p].get("died"))
         too_late = role == "mother" and born_on and died_on and died_on < born_on
         if b_child and d_parent and (d_parent < b_child - (1 if role == "father" else 0) or too_late):
-            judge(f"{what}: died {people[p]['died']}, before the child was born ({people[c]['born']}).", people[c]["born"], people[p]["died"])
+            judge_order(f"{what}: died {people[p]['died']}, before the child was born ({people[c]['born']}).", people[c]["born"], people[p]["died"])
     for pid in people:
         if pid in fam.ancestors(pid):
             bad.append(f"{fam.name(pid)} is their own ancestor. One of the steps is wrong.")
@@ -434,7 +451,7 @@ def check(fam):
         b, x = year(p.get("born")), year(p.get("died"))
         born_on, died_on = day_of(p.get("born")), day_of(p.get("died"))
         if (b and x and x < b) or (born_on and died_on and died_on < born_on):
-            judge(f"{p['name']}: died before being born.", p["born"], p["died"])
+            judge_order(f"{p['name']}: died before being born.", p["born"], p["died"])
         if b and x and x - b > 105:
             look.append(f"{p.get('name')}: {x - b} years old. Possible, but look again.")
         if p.get("died") and "living" not in p and fam.living(pid):
