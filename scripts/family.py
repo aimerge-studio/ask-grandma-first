@@ -163,6 +163,21 @@ def day_of(text):
     return (int(m[3]), MONTHS[m[2]], int(m[1])) if m and m[2] in MONTHS else None
 
 
+def days_in(text):
+    """{(year, month, day): as written} for every full date anywhere in a text. 3/4/1927 counts both ways round."""
+    text = re.sub(r"(?<=\d)(st|nd|rd|th)\b", "", " ".join(str(text or "").split()))
+    text = re.sub(r"\b([^\W\d_]+) (\d{1,2}),? (?=\d{4})", r"\2 \1 ", text)  # May 19, 1938
+    out = {}
+    for m in re.finditer(r"(?<!\d)(?:\d{4}-\d\d-\d\d|\d{1,2}[./]\d{1,2}[./]\d{4}|\d{1,2}\.? [^\W\d_]+ \d{4})(?!\d)", text):
+        day = day_of(m[0])
+        if day:
+            out[day] = m[0]
+        elif "/" in m[0]:
+            a, b, y = map(int, m[0].split("/"))
+            out[y, a, b] = out[y, b, a] = m[0]
+    return out
+
+
 def no_such_day(day):
     try:
         datetime.date(*day)
@@ -824,7 +839,10 @@ def names_on(fam, m, share):
     names, texts = Names(fam, fam.hidden(share)), list(all_texts({**m, "labels": fam.data.get("labels", {})}))
     everyday = {plain(w) for t in all_texts(fam.labels) for w in WORD.findall(t)} | {plain(w) for t in texts for w in WORD.findall(t) if w[0].islower()}
     out, seen = {k: [] for k in ("stop", "maybe", "name", "word")}, set()
+    born = [(fam.name(p), days_in(fam.people[p].get("born"))) for p in fam.hidden(share)]
     for t in dict.fromkeys(texts):
+        written = days_in(t)
+        out["stop"] += [f"“{t[:80]}” has {written[day]}, the birth date of {who}" for who, days in born for day in days.keys() & written.keys()]
         for kind, what, whom, sentence in names.look(t):
             if kind in ("word", "close") and all(plain(w) in everyday for w in WORD.findall(what)):
                 continue
@@ -842,7 +860,7 @@ def names_on(fam, m, share):
 def say_names(found, share, left_out=()):
     """Stops a version for sharing that names a living person, and lists what only a person can judge."""
     if share and found["stop"]:
-        raise Problem("\n".join(f"PUT RIGHT: {line}, who may be living or is marked as private. Write it without the name, or add \"share\": false to it. If the word is no name here, take another word (farmer instead of Bauer)." for line in found["stop"]))
+        raise Problem("\n".join(f"PUT RIGHT: {line}, who may be living or is marked as private. Write it without the name or the date, or add \"share\": false to it. If the word is no name here, take another word (farmer instead of Bauer)." for line in found["stop"]))
     for line in found["stop"]:
         print(f"LOOK AGAIN: {line}, who has not said yes to being on the page.")
     if share:
@@ -1133,7 +1151,7 @@ def main(args):
         checked(fam)
         share = "--own" not in rest
         print("Built", write_gedcom(fam, share))
-        print("Nobody who may be alive is named in it. Read it once yourself before you send it." if share else "This copy names the living people who said yes. Keep it at home.")
+        print("Read every line first, then send it: the program knows words, not people." if share else "This copy names the living people who said yes. Keep it at home.")
         return 0
     if not rest:
         raise Problem("Say for whom or for which order.")

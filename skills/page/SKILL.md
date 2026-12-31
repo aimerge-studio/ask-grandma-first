@@ -34,7 +34,7 @@ The page is for a grandmother, not for a researcher.
 
 "A file for Gramps", "for MyHeritage", "a GEDCOM": run `gedcom` and say where the file lies. It holds the people, how they belong together, the dates, the facts and how sure each step is, but no pictures, places or stories.
 
-- Without a flag it is safe to hand on: nobody who may be alive is named. It stops and prints like `page … --share`, and the same rules hold: go through every line under "READ THESE".
+- Without a flag it leaves out everybody who may be alive. Read every line first, before anybody sends it: the program knows words, not people. It stops and prints like `page … --share`, and the same rules hold: go through every line under "READ THESE".
 - `gedcom … --own` is for their own computer: it names the living people who said yes. Say that this file stays at home.
 - A website that takes such a file keeps what it gets. **They** upload it, not you.
 

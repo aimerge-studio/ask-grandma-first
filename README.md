@@ -50,7 +50,7 @@ Tap a name and you see how sure it is, where it comes from and what speaks again
 - What you write to Claude, and the texts and pictures it reads, go to Anthropic, like everything you do with Claude. [Their privacy rules](https://www.anthropic.com/legal/privacy) apply.
 - Living people get a name on your own page only if you say so. The second page, for sharing, leaves out everybody who may be alive, with their homes and their words. A program can only find names, so read that page once yourself before you send it.
 - Photos are copied without their hidden data, such as the place where they were taken.
-- Want your tree in another program? Ask for a GEDCOM file, the format Gramps and most genealogy programs read. Nobody who may be alive is named in it, unless you ask for your own copy.
+- Want your tree in another program? Ask for a GEDCOM file, the format Gramps and most genealogy programs read. It leaves out everybody who may be alive, unless you ask for your own copy. Read every line first, before you send it.
 - Nothing is sent, ordered or paid without your yes. Nobody is recognised by their face.
 
 ## Countries

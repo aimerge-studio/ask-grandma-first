@@ -361,6 +361,20 @@ class Kit(unittest.TestCase):
         fam = self.family()
         self.assertTrue(family.names_on(fam, family.without_ids(family.model(fam, True)), True)["name"][0].endswith("Vytenis aus der Mühle.”"))
 
+    def test_a_living_birth_date_stops_both_shared_files(self):
+        self.data["people"]["gran"]["born"] = "19 May 1938"
+        for written in ("19 May 1938", "19. May 1938", "19th May 1938", "May 19, 1938", "1938-05-19", "19.05.1938", "19/05/1938", "5/19/1938", "19 мая 1938"):
+            self.data["sources"]["birth"]["title"] = f"Birth certificate, {written}"
+            for build in (lambda: self.page(share=True), self.ged):
+                with self.assertRaises(family.Problem, msg=written):
+                    build()
+        self.data["sources"]["birth"]["title"] = "Birth certificate, 1938"  # the year alone is no full date
+        self.page(share=True)
+        self.data["people"]["gran"]["born"] = "3/4/1938"  # March or April: both are stopped
+        self.data["sources"]["birth"]["title"] = "Birth certificate, 4 March 1938"
+        with self.assertRaises(family.Problem):
+            self.ged()
+
     def test_a_surname_written_first_hides_nobody(self):
         for living, dead in (("Aldona Old", "Bronius Old"), ("Old Aldona", "Old Bronius")):  # the family's own name is no question
             self.data["people"]["great"]["name"] = dead
