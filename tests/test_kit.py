@@ -494,7 +494,8 @@ class Kit(unittest.TestCase):
             for living in ("Иванова Ольга", "Ольга Иванова"):
                 self.assertEqual(self.kinds("Он жил у Ольги в Алматы.", living), kinds, living)
         for child, father, asked in (("Иванова Анна", "Иванов Пётр", True), ("Анна Иванова", "Пётр Иванов", False), ("Jonė Petraitytė", "Jonas Petraitis", False),
-                                     ("Jonas Petraitis", "Jonas Petraitis", False), ("Петрова Анна", "Петров Иван", True), ("Petraitis Jonas", "Petraitis Antanas", True)):
+                                     ("Jonas Petraitis", "Jonas Petraitis", False), ("Петрова Анна", "Петров Иван", True), ("Petraitis Jonas", "Petraitis Antanas", True),
+                                     ("Асан кызы Айгүл", "Асан Бакыт уулу", False)):
             self.data["people"]["gran"]["name"], self.data["people"]["great"]["name"] = child, father
             self.assertEqual(any("surname written first" in line for line in family.check(self.family())[1]), asked, child)
 

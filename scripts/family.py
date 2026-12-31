@@ -436,7 +436,7 @@ def check(fam):
             bad.append(f"{what}: say how sure it is: known, record, likely or told.")
         if role == "father":
             child, dad = ([w for w in words(plain(people[x]["name"])) if len(w) > 1] for x in (c, p))
-            if len(child) > 1 and len(dad) > 1 and alike(child[0], dad[0]) and not alike(child[-1], dad[-1]):
+            if len(child) > 1 and len(dad) > 1 and alike(child[0], dad[0]) and not alike(child[-1], dad[-1]) and not PATRONYMIC & {*child, *dad}:
                 look.append(f"{fam.name(c)} and the father {fam.name(p)} begin alike and end differently. Is the surname written first? It goes last.")
         dates = people[c].get("born"), people[p].get("born")
         (b_child, b_parent), d_parent = map(year, dates), year(people[p].get("died"))
