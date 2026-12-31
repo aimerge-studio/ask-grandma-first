@@ -624,6 +624,7 @@ def close_to(word, name):
 
 
 OTHER_SCRIPT, NO_SPACES = "\u0590", "\u2e80"  # from here on there are no capitals to go by (Hebrew, Georgian ...), and no spaces (Chinese, Japanese ...)
+NEW_NAME = set("теперь ныне мужу замужестве now married dabar teraz jetzt".split())  # "теперь Сидорова", "по мужу Сидорова"
 KIN = [plain(w) for w in """brother sister son daughter uncle aunt cousin nephew niece grandson granddaughter wife husband friend neighbour neighbor
 bruder schwester sohn tochter onkel tante enkel enkelin neffe nichte frau mann brolis sesuo sūnus dukra dėdė teta anūkas anūkė pusbrolis pusseserė žmona vyras
 brat siostra syn córka wujek ciocia wnuk wnuczka kuzyn kuzynka żona mąż брат сестра сын дочь дядя тётя внук внучка жена муж""".split()]
@@ -718,15 +719,16 @@ class Names:
                 elif not whole_shown and not any(form_of(word, x) for x in self.surname[full]):
                     note("maybe", m[0], full, m)
             kin = i > 0 and any(form_of(plain(tokens[i - 1][0]), k) for k in KIN)
-            run.append((m, not hit and not known_shown, kin))
+            run.append((m, not hit and not known_shown, kin, i > 0 and plain(tokens[i - 1][0]) in NEW_NAME))
         self.close(run, note)
         return list(dict.fromkeys(out))
 
     @staticmethod
     def close(run, note):
         """A run is a row of words with capital letters, such as a full name."""
-        if any(new for _, new, _ in run):
-            note("name" if len(run) > 1 or run[0][2] else "word", " ".join(m[0] for m, _, _ in run), "", run[0][0])
+        if any(new for _, new, _, _ in run):
+            married = any(new and renamed for _, new, _, renamed in run)
+            note("name" if married or len(run) > 1 or run[0][2] else "word", " ".join(r[0][0] for r in run), "a married name" if married else "", run[0][0])
         return []
 
 

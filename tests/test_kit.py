@@ -469,6 +469,13 @@ class Kit(unittest.TestCase):
             self.assertIn("Ольга Иванова", ask(text), text)
         self.assertEqual(ask("П. Иванов был мельником."), {"Дмитрий Иванов"})  # the surname alone: no living П.
 
+    def test_a_possible_married_name_is_asked_about(self):
+        for text in ("Внучка мастера, теперь Сидорова, живёт в Омске.", "Она по мужу Сидорова.", "She is now Sidorova."):
+            self.data["facts"] = [{"person": "great", "text": text, "source": "own"}]
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                self.page(share=True)
+            self.assertIn("Is this a married name?", said.getvalue().partition("Other words")[0], text)
+
     def test_a_title_left_out_is_always_named(self):
         self.data["sources"]["birth"]["title"] = "Aldona's birth entry"
         for share in (True, False):
