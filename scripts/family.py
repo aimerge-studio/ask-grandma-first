@@ -302,6 +302,11 @@ def said(fam, cid, claim):
     return False
 
 
+def alike(a, b):
+    """One surname, also as father and daughter carry it: Ivanov and Ivanova, Petraitis and Petraitytė."""
+    return a == b or len(os.path.commonprefix([a, b])) >= max(4, min(len(a), len(b)) - 2)
+
+
 def check(fam):
     """Returns (errors, warnings), each a list of plain sentences."""
     bad, look = [], list(fam.odd)
@@ -377,6 +382,10 @@ def check(fam):
                 bad.append(f"{what}: write down what speaks against it, or 'nothing found'.")
         elif sure != "told":
             bad.append(f"{what}: say how sure it is: known, record, likely or told.")
+        if role == "father":
+            child, dad = ([w for w in words(plain(people[x]["name"])) if len(w) > 1] for x in (c, p))
+            if len(child) > 1 and len(dad) > 1 and alike(child[0], dad[0]) and not alike(child[-1], dad[-1]):
+                look.append(f"{fam.name(c)} and the father {fam.name(p)} begin alike and end differently. Is the surname written first? It goes last.")
         dates = people[c].get("born"), people[p].get("born")
         (b_child, b_parent), d_parent = map(year, dates), year(people[p].get("died"))
         if b_child and b_parent:
@@ -582,6 +591,11 @@ class Names:
         self.other = {fam.name(p): [w for w in self.other_words(fam.name(p)) if w[0] >= OTHER_SCRIPT and len(w) > 1] for p in hidden}
         self.other_shown = {w for p in fam.people if p not in hidden for w in self.other_words(fam.name(p))}
         self.hidden = {fam.name(p): parts(fam.name(p)) for p in hidden}
+        self.surname = {}  # the one word somebody shares with their father is a surname, wherever it stands
+        for p in hidden:
+            dad = parts(fam.name(fam.parents.get(p, {}).get("father", {}).get("parent", "")))
+            shared = [(w, x) for w in parts(fam.name(p)) for x in dad if alike(w, x)]
+            self.surname[fam.name(p)] = shared[0] if len(shared) == 1 else ()
         # a note in a name, "Domicele Girule (mother of Aldona)", does not make Aldona a name of the dead
         self.shown = [parts(re.split(r"[(\[,]", fam.name(p))[0]) for p in fam.people if p not in hidden]
 
@@ -619,7 +633,7 @@ class Names:
                 run = self.close(run, note)
             if not m[0][0].isupper():
                 for full, name in self.hidden.items():
-                    if word in (name[:-1] or name) and word not in exact_shown:
+                    if word in name and word not in exact_shown:
                         note("maybe", m[0], full, m)
                 continue
             begins = i == 0 or bool(re.search(r"[^\w\s,()'’-]", gap))
@@ -632,20 +646,18 @@ class Names:
             for full, name in self.hidden.items():
                 if follows and pair(name, plain(tokens[i - 1][0]), word) and not any(pair(x, plain(tokens[i - 1][0]), word) for x in self.shown):
                     note("maybe" if "," in gap else "stop", f"{tokens[i - 1][0]} {m[0]}", full, m)
-                given = name[:-1] or name
-                if not any(form_of(word, x) for x in name):
-                    if not known_shown and any(close_to(word, x) for x in given):
+                if not any(form_of(word, x) for x in name):  # every word counts: papers put the surname first
+                    if not known_shown and any(close_to(word, x) for x in name):
                         note("close", m[0], full, m)
                     continue
                 hit = True
-                alone = not sides and not any(form_of(word, x) for x in given)  # only a surname: "Bauer" is also a farmer
-                if in_date or (alone and word not in exact_shown and not (known_shown and word not in name)) or (begins and word in ("will", "may")):
+                if in_date or (begins and word in ("will", "may")):
                     note("maybe", m[0], full, m)
                 elif word in name and word not in exact_shown:
                     note("stop", m[0], full, m)
                 elif not known_shown:
                     note("maybe" if begins else "stop", m[0], full, m)
-                elif any(form_of(word, x) for x in given) and not whole_shown:
+                elif not whole_shown and not any(form_of(word, x) for x in self.surname[full]):  # "the Falk family" is no question
                     note("maybe", m[0], full, m)
             kin = i > 0 and any(form_of(plain(tokens[i - 1][0]), k) for k in KIN)
             run.append((m, not hit and not known_shown, kin))
@@ -822,7 +834,7 @@ def names_on(fam, m, share):
             if kind == "name":
                 seen.add(what)
             out[kind].append(what if kind == "word" else f"“{sentence}” names {whom}" if kind == "stop" else f"{what}: “{sentence}”" + (f" Is this {whom}?" if whom else ""))
-    out["maybe"] += [f"{full} is also the name of somebody who is hidden." for full, name in names.hidden.items() if name in names.shown]
+    out["maybe"] += [f"{full} is also the name of somebody who is hidden." for full, name in names.hidden.items() if sorted(name) in map(sorted, names.shown)]
     out["name"].sort(key=lambda line: not any(form_of(plain(w), k) for w in WORD.findall(line) for k in KIN))  # "his brother Antanas" first
     return {k: list(dict.fromkeys(v)) for k, v in out.items()}
 
@@ -878,7 +890,7 @@ def ged_date(text):
 
 
 def ged_name(name):
-    """shortcut: the last word is the surname, or all from the first small word on ("Jan de Vries"). A name with the surname first has to be swapped in the other program."""
+    """shortcut: the last word is the surname, or all from the first small word on ("Jan de Vries"). family.json keeps the surname last."""
     parts = name.replace("/", " ").split()
     if len(parts) < 2:
         return " ".join(parts)

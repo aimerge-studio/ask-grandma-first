@@ -361,6 +361,20 @@ class Kit(unittest.TestCase):
         fam = self.family()
         self.assertTrue(family.names_on(fam, family.without_ids(family.model(fam, True)), True)["name"][0].endswith("Vytenis aus der Mühle.”"))
 
+    def test_a_surname_written_first_hides_nobody(self):
+        for living, dead in (("Aldona Old", "Bronius Old"), ("Old Aldona", "Old Bronius")):  # the family's own name is no question
+            self.data["people"]["great"]["name"] = dead
+            self.assertEqual(self.kinds("The Old family moved.", living), set(), living)
+        self.data["people"]["great"]["name"] = "Bronius Old"
+        for dead, kinds in (("Смирнова Ольга", {"maybe"}), ("Xenia Farm", {"stop"})):
+            self.data["people"]["wmother"]["name"] = dead
+            for living in ("Иванова Ольга", "Ольга Иванова"):
+                self.assertEqual(self.kinds("Он жил у Ольги в Алматы.", living), kinds, living)
+        for child, father, asked in (("Иванова Анна", "Иванов Пётр", True), ("Анна Иванова", "Пётр Иванов", False), ("Jonė Petraitytė", "Jonas Petraitis", False),
+                                     ("Jonas Petraitis", "Jonas Petraitis", False), ("Петрова Анна", "Петров Иван", True), ("Petraitis Jonas", "Petraitis Antanas", True)):
+            self.data["people"]["gran"]["name"], self.data["people"]["great"]["name"] = child, father
+            self.assertEqual(any("surname written first" in line for line in family.check(self.family())[1]), asked, child)
+
     def test_grandchildren_named_after_the_dead(self):
         self.data["people"]["great"]["name"] = "Martin Falk"
         self.assertTrue(self.leaks("His granddaughter Martina, born 1972, lives in Bonn.", "Martina Falk"))
@@ -385,11 +399,12 @@ class Kit(unittest.TestCase):
     def test_changed_names_are_at_least_listed(self):
         self.data["people"]["great"]["name"] = "Zenon Lipa"
         for text, living in (("Onos namas", "Ona Stein"), ("To jest dom Jana", "Jan Stein"), ("Письмо Еве", "Ева Штейн"), ("Dom Pawła", "Paweł Stein"), ("Dom Marka", "Marek Stein"),
-                             ("O Małgorzacie", "Małgorzata Stein"), ("Дом Павлу", "Павел Штейн"), ("Er war Bauer in Livland.", "Max Bauer")):
+                             ("O Małgorzacie", "Małgorzata Stein"), ("Дом Павлу", "Павел Штейн")):
             self.assertTrue(self.kinds(text, living) & {"maybe", "close"}, text)
             self.assertFalse(self.leaks(text, living), text)
         self.assertTrue(self.leaks("Он жил с Анной.", "Анна Штейн"))
         self.assertTrue(self.leaks("The house of Max Bauer.", "Max Bauer"))
+        self.assertTrue(self.leaks("Er war Bauer in Livland.", "Max Bauer"))  # "Bauer Max" is written so too
 
     def test_the_telling_sentence_is_never_lost(self):
         self.data["facts"] = [{"person": "great", "text": t, "source": "own"} for t in ("Vytenis kept bees.", "His brother Vytenis lives at 5 Dock Street.")]
